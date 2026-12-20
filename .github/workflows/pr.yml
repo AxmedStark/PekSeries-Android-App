@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write
+
 concurrency:
   # A new push to the same branch cancels the previous run.
   group: pr-${{ github.ref }}
@@ -22,35 +26,42 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # Secrets are exported as environment variables rather than written to a
-      # file: build-logic reads the environment first, so nothing sensitive ever
-      # lands on the runner's disk.
+      # Verify required secrets up front so CI fails loudly instead of silently
+      # compiling an empty TMDB_API_KEY into BuildConfig. Values are never printed.
       #
       # google-services.json is the exception - the Google Services plugin can
       # only read a file - so it is materialised from a base64 secret and
       # removed again once the build finishes.
-      - name: Write google-services.json
+      - name: Verify required secrets and write google-services.json
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
-          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "::error::GOOGLE_SERVICES_JSON_BASE64 is not set. Add it under Settings > Secrets and variables > Actions."
+          set -euo pipefail
+          for secret in GOOGLE_SERVICES_JSON_BASE64 TMDB_API_KEY; do
+            if [ -z "${!secret}" ]; then
+              echo "::error::${secret} is not set. Add it under Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 --decode > app/google-services.json
+          if [ ! -s app/google-services.json ]; then
+            echo "::error::Decoded app/google-services.json is empty."
             exit 1
           fi
-          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
 
       - name: Assemble devDebug
         env:
@@ -58,6 +69,7 @@ jobs:
         run: ./gradlew assembleDevDebug
 
       - name: Unit tests
+        id: unit_tests
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: ./gradlew test
@@ -75,17 +87,18 @@ jobs:
         run: ./gradlew assembleProdRelease
 
       - name: Publish test report
-        uses: mikepenz/action-junit-report@v5
-        if: always()
+        uses: mikepenz/action-junit-report@v6.7.1
+        if: ${{ !cancelled() && (steps.unit_tests.outcome == 'success' || steps.unit_tests.outcome == 'failure') }}
         with:
           report_paths: '**/build/test-results/test*UnitTest/TEST-*.xml'
           check_name: Unit test results
 
       - name: Upload reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
           name: reports
+          if-no-files-found: ignore
           path: |
             **/build/reports/
             **/build/test-results/
