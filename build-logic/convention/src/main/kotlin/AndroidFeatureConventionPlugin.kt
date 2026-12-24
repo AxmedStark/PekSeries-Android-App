@@ -17,17 +17,13 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
         pluginManager.apply("pekseries.android.hilt")
 
         dependencies {
-            add("implementation", project(":core:model"))
             add("implementation", project(":core:ui"))
 
-            add("implementation", libs.library("androidx-core-ktx"))
             add("implementation", libs.library("androidx-lifecycle-runtime-compose"))
-            add("implementation", libs.library("androidx-lifecycle-runtime-ktx"))
             add("implementation", libs.library("androidx-lifecycle-viewmodel-compose"))
-            add("implementation", libs.library("androidx-hilt-navigation-compose"))
+            add("implementation", libs.library("androidx-hilt-lifecycle-viewmodel-compose"))
             add("implementation", libs.library("androidx-compose-material-icons-extended"))
             add("implementation", libs.library("kotlinx-coroutines-android"))
-            add("implementation", libs.library("timber"))
 
             // Brings junit, truth, turbine, mockk, coroutines-test and the
             // shared fakes transitively, so a feature declares nothing extra.

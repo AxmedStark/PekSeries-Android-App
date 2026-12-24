@@ -28,11 +28,7 @@ android {
 
 dependencies {
     implementation(projects.core.data)
-    implementation(projects.core.database)
-    implementation(projects.core.datastore)
     implementation(projects.core.domain)
-    implementation(projects.core.model)
-    implementation(projects.core.network)
     implementation(projects.core.ui)
     implementation(projects.core.work)
 
@@ -47,24 +43,18 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.hilt.navigation.compose)
-    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material.icons.extended)
 
+    // Collects by itself, no code calls it. It also adds the steps before a crash to the crash report.
     implementation(libs.firebase.analytics)
-    implementation(libs.firebase.auth)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
 
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.timber)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }

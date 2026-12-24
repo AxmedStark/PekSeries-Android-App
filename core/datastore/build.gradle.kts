@@ -13,6 +13,4 @@ dependencies {
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.truth)
 }
