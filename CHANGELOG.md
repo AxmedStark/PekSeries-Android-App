@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.16] - 2026-12-24
+### Changed
+- **App Libraries And Build Tools:** Kotlin 2.4, Gradle 9.9, Android Gradle plugin 9.5, Hilt 2.61, Firebase 35, OkHttp 5 and smaller updates, now compiled against Android 37. Compose and navigation stay as they are until the screens are checked on a phone.
+
 ## [1.11.15] - 2026-12-24
 ### Changed
 - **Push Job Libraries:** `firebase-admin` is updated from 12 to 14, and the job now uses its new API. The old call no longer exists there and would have stopped every notification. A new test runs the whole function, so CI catches this kind of break.
