@@ -149,7 +149,7 @@ class ShowRepositoryImplTest {
     @Test
     fun `the TVMaze id is found by the exact name if there is no other id`() = runTest {
         coEvery { tvMazeApi.searchSeries("Dark", null) } returns
-            listOf(SearchResponseItem(1.0, mazeShow(1, "Dark Matter")), SearchResponseItem(0.9, mazeShow(30, "dark")))
+            listOf(SearchResponseItem(mazeShow(1, "Dark Matter")), SearchResponseItem(mazeShow(30, "dark")))
 
         assertThat(
             repository.findTvMazeId(details(imdbId = "", tvdbId = null)),
@@ -169,7 +169,7 @@ class ShowRepositoryImplTest {
         coEvery { tvMazeApi.getTvMazeShowByImdb("tt1", CacheRule.SAVED_ONLY) } throws httpError(504)
         coEvery { tvMazeApi.getTvMazeShowByTvdb(2, CacheRule.SAVED_ONLY) } throws httpError(504)
         coEvery { tvMazeApi.searchSeries("Dark", CacheRule.SAVED_ONLY) } returns
-            listOf(SearchResponseItem(1.0, mazeShow(30, "Dark")))
+            listOf(SearchResponseItem(mazeShow(30, "Dark")))
 
         assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2), savedOnly = true))
             .isEqualTo(PekResult.Success(TvMazeId("30")))
@@ -179,7 +179,7 @@ class ShowRepositoryImplTest {
     @Test
     fun `a saved TMDB id is found without asking the server`() = runTest {
         coEvery { tvMazeApi.getShowById("10", CacheRule.SAVED_ONLY) } returns
-            mazeShow(10).copy(externals = TvMazeExternalsDto(imdb = "tt1", thetvdb = null))
+            mazeShow(10).copy(externals = TvMazeExternalsDto(imdb = "tt1"))
         coEvery { tmdbApi.findByExternalId("tt1", any(), CacheRule.SAVED_ONLY, any()) } returns
             TmdbFindResponse(listOf(listItem(1000)))
 
@@ -206,10 +206,8 @@ class ShowRepositoryImplTest {
         name = name,
         overview = null,
         poster_path = null,
-        backdrop_path = null,
         vote_average = null,
         genres = null,
-        videos = null,
         external_ids = null,
     )
 
@@ -221,10 +219,8 @@ class ShowRepositoryImplTest {
         id = id,
         name = "Show $id",
         poster_path = null,
-        backdrop_path = null,
         first_air_date = null,
         vote_average = null,
-        genre_ids = null,
     )
 
     private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody(null)))

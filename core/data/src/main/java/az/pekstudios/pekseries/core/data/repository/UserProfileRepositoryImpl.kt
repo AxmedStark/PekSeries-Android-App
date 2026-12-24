@@ -60,13 +60,10 @@ class UserProfileRepositoryImpl @Inject constructor(
                 ?.updateProfile(userProfileChangeRequest { displayName = name })
                 ?.await()
         }.onFailure { Timber.w(it, "Could not mirror display name to Firebase") }
-
-        Unit
     }
 
     override suspend fun updatePhotoUri(uri: String?): PekResult<Unit> = runCatchingData("updatePhotoUri") {
         preferences.setPhotoUriOverride(uri)
-        Unit
     }
 
     /**

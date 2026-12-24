@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.41] - 2026-12-25
+### Changed
+- **AndroidX Versions:** Activity 1.13.1, Lifecycle 2.11.1, DataStore 1.3.0 and the two AndroidX test libraries are on their newest stable versions. The version list showed much older ones than the app really used.
+- **Smaller Details Request:** The details screen no longer asks TMDB for the list of videos, which nothing showed.
+
+### Removed
+- **Unused Code:** Two requests that nothing sent, fields of server answers that nothing read, five colors in the code, the template's `colors.xml` and launcher drawables, and two test helpers.
+
 ## [1.11.40] - 2026-12-25
 ### Changed
 - **Typed Screens:** Screens open through types instead of text addresses such as `"detail/{showId}"`, so a wrong name or a missing id does not compile.

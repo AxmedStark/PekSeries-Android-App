@@ -8,7 +8,6 @@ data class Show(
     val dateDisplay: String? = null,
     val imageUrl: String? = null,
     val isNew: Boolean = false,
-    val isWatched: Boolean = false,
     val isSubscribed: Boolean = false,
     val airTimeMs: Long = 0L,
 ) {

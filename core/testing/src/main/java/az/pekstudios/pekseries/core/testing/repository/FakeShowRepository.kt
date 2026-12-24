@@ -106,15 +106,4 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun findTmdbId(tvMazeId: TvMazeId, savedOnly: Boolean) =
         if (savedOnly) savedTmdbIdResult else tmdbIdsByTvMazeId[tvMazeId] ?: tmdbIdResult
-
-    fun failEverythingWith(error: DataError) {
-        val failure = PekResult.Failure(error)
-        airingTodayResult = failure
-        trendingResult = failure
-        upcomingResult = failure
-        discoverResult = failure
-        searchResult = failure
-        detailsResult = failure
-        episodesResult = failure
-    }
 }

@@ -18,8 +18,6 @@ object PekDeepLink {
     /** pekseries://show/{showId} */
     fun showUri(showId: TvMazeId): String = "$SCHEME://$HOST_SHOW/${showId.value}"
 
-    const val SHOW_URI_PATTERN = "$SCHEME://$HOST_SHOW/{showId}"
-
     /** Reads the id in a push or a link. It is always a TVMaze one, although the Cloud Function does not mark it. */
     fun showId(text: String): TvMazeId = ShowId.fromKey(text) as? TvMazeId ?: TvMazeId(text)
 }
