@@ -11,22 +11,52 @@ on:
         default: internal
         type: choice
         options: [internal, alpha, beta, production]
+      rollout:
+        description: 'Production only: percent of users who get it first'
+        required: true
+        default: '10'
 
 env:
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
 
+permissions:
+  contents: read
+
 jobs:
-  release:
-    name: Build and publish
+  # Refuses the release before the build starts. The rules are in the script.
+  check:
+    name: Check the release
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     permissions:
-      contents: write
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+      user_fraction: ${{ steps.check.outputs.user_fraction }}
 
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+
+      - name: Check version, changelog, CI and approval rule
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRACK: ${{ inputs.track || 'internal' }}
+          ROLLOUT: ${{ inputs.rollout || '10' }}
+        run: bash .github/scripts/check-release.sh
+
+  build:
+    name: Build and sign
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7.0.1
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6.3.0
@@ -45,10 +75,9 @@ jobs:
           PEKSERIES_KEYSTORE_PASSWORD: ${{ secrets.PEKSERIES_KEYSTORE_PASSWORD }}
           PEKSERIES_KEY_ALIAS: ${{ secrets.PEKSERIES_KEY_ALIAS }}
           PEKSERIES_KEY_PASSWORD: ${{ secrets.PEKSERIES_KEY_PASSWORD }}
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
-          for secret in GOOGLE_SERVICES_JSON_BASE64 TMDB_API_KEY PEKSERIES_KEYSTORE_BASE64 PEKSERIES_KEYSTORE_PASSWORD PEKSERIES_KEY_ALIAS PEKSERIES_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
+          for secret in GOOGLE_SERVICES_JSON_BASE64 TMDB_API_KEY PEKSERIES_KEYSTORE_BASE64 PEKSERIES_KEYSTORE_PASSWORD PEKSERIES_KEY_ALIAS PEKSERIES_KEY_PASSWORD; do
             if [ -z "${!secret}" ]; then
               echo "::error::${secret} is not set. Add it under Settings > Secrets and variables > Actions."
               exit 1
@@ -98,28 +127,54 @@ jobs:
             exit 1
           fi
           echo "Bundle is signed."
-          echo "BUNDLE_PATH=$BUNDLE" >> "$GITHUB_ENV"
 
       - name: Upload bundle and mapping as artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
           name: prod-release
+          if-no-files-found: error
           path: |
             app/build/outputs/bundle/prodRelease/*.aab
             app/build/outputs/mapping/prodRelease/mapping.txt
           retention-days: 90
 
-      - name: Publish to Google Play
+      - name: Clean up secrets from the runner
+        if: always()
+        run: rm -f app/google-services.json "$RUNNER_TEMP/upload.jks"
+
+  # Waits here until a reviewer of the environment approves it on the run page.
+  # The Play key belongs in the environment's secrets, so no other job sees it.
+  publish:
+    name: Publish to Google Play
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: play-store
+
+    steps:
+      - name: Check the Play key
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set. Add it under Settings > Environments > play-store."
+            exit 1
+          fi
+
+      - name: Download the signed bundle
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: prod-release
+          path: release
+
+      - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: az.pekstudios.pekseries
-          releaseFiles: ${{ env.BUNDLE_PATH }}
+          releaseFiles: release/bundle/prodRelease/*.aab
           track: ${{ inputs.track || 'internal' }}
-          status: completed
+          status: ${{ needs.check.outputs.status }}
+          userFraction: ${{ needs.check.outputs.user_fraction }}
           # Lets Play symbolicate R8-obfuscated crash reports.
-          mappingFile: app/build/outputs/mapping/prodRelease/mapping.txt
-
-      - name: Clean up secrets from the runner
-        if: always()
-        run: rm -f app/google-services.json "$RUNNER_TEMP/upload.jks"
+          mappingFile: release/mapping/prodRelease/mapping.txt

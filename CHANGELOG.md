@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.20] - 2026-12-24
+### Added
+- **Release Checks:** A release is refused when its commit is not on `main`, CI has not passed on it, the tag does not match the version, or the changelog has no entry for it.
+- **Release Approval:** The upload to Google Play waits until it is approved on GitHub. A release is refused when no approver is set up.
+
+### Changed
+- **Staged Rollout:** A production release goes to 10% of users first instead of everyone. The share can be chosen when the release starts.
+
 ## [1.11.19] - 2026-12-24
 ### Added
 - **Test Coverage:** Kover measures how much of the code the unit tests cover. CI shows the number and fails when it falls below 50%.

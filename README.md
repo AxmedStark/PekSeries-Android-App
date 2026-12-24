@@ -115,7 +115,7 @@ Two GitHub Actions workflows:
 | Workflow | Trigger | What it does |
 |---|---|---|
 | [`pr.yml`](.github/workflows/pr.yml) | PR / push to `main` | assemble `devDebug`, run all unit tests, lint, then assemble `prodRelease` to prove R8 has not broken Gson/Room reflection |
-| [`release.yml`](.github/workflows/release.yml) | tag `v*`, or manual | build a **signed** `bundleProdRelease`, verify the signature, upload to Google Play |
+| [`release.yml`](.github/workflows/release.yml) | tag `v*`, or manual | check the commit, build a **signed** `bundleProdRelease`, verify the signature, wait for approval, upload to Google Play |
 
 Secrets are exported as environment variables rather than written to disk —
 build-logic reads the environment before `secrets.properties`, so no credential
@@ -135,7 +135,16 @@ Settings → Secrets and variables → Actions.
 | `PEKSERIES_KEYSTORE_PASSWORD` | release | Keystore password |
 | `PEKSERIES_KEY_ALIAS` | release | Signing key alias |
 | `PEKSERIES_KEY_PASSWORD` | release | Signing key password |
-| `PLAY_SERVICE_ACCOUNT_JSON` | release | Play Console → Setup → API access → service account JSON (paste whole file) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | release, stored in the `play-store` environment | Play Console → Setup → API access → service account JSON (paste whole file) |
+
+### Release approval, set up once
+
+Settings → Environments → New environment, named `play-store`:
+
+1. Turn on **Required reviewers** and add yourself. Leave "Prevent self-review" off if you work alone.
+2. Add `PLAY_SERVICE_ACCOUNT_JSON` under the environment's secrets.
+
+A release without this approval rule is refused.
 
 ### Cutting a release
 
@@ -146,9 +155,16 @@ Settings → Secrets and variables → Actions.
 git tag v1.11.1 && git push origin v1.11.1
 ```
 
+3. Wait for the build, then open the run on GitHub and approve the upload.
+
+The release is refused if the commit is not on `main`, CI has not passed on it,
+the tag does not match `version.properties`, or `CHANGELOG.md` has no entry for
+the version. The rules are in `.github/scripts/check-release.sh`.
+
 `VERSION_BUILD` is stamped from the workflow run number, so every upload gets a
-strictly increasing `versionCode`. The release defaults to the **internal**
-track; use the manual `workflow_dispatch` trigger to choose another.
+strictly increasing `versionCode`. A tag goes to the **internal** track; run the
+workflow by hand to choose another. Production goes to 10% of users first unless
+you choose another share. Raise it in Play Console once the release looks healthy.
 
 The `mapping.txt` is uploaded to Play alongside the bundle so crash reports are
 deobfuscated, and kept as a build artifact for 90 days.

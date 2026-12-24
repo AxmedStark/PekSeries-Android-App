@@ -30,6 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
+      - name: Release check tests
+        run: bash .github/scripts/check-release.test.sh
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6.3.0
         with:
