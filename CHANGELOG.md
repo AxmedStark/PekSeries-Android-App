@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.22] - 2026-12-24
+### Added
+- **Firestore Rules Deploy:** GitHub Actions deploys `firestore.rules` together with the push job, after approval. The rules are checked for errors before anything is published.
+
 ## [1.11.21] - 2026-12-24
 ### Added
 - **Push Job Deploy:** GitHub Actions deploys the push job when a change to it reaches `main`, after it is approved. It signs in to Google Cloud without a stored key.

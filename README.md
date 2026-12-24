@@ -116,7 +116,7 @@ Three GitHub Actions workflows:
 |---|---|---|
 | [`pr.yml`](.github/workflows/pr.yml) | PR / push to `main` | assemble `devDebug`, run all unit tests, lint, then assemble `prodRelease` to prove R8 has not broken Gson/Room reflection |
 | [`release.yml`](.github/workflows/release.yml) | tag `v*`, or manual | check the commit, build a **signed** `bundleProdRelease`, verify the signature, wait for approval, upload to Google Play |
-| [`deploy-functions.yml`](.github/workflows/deploy-functions.yml) | change in `functions/` on `main`, or manual | test the push job, wait for approval, deploy it to Firebase |
+| [`deploy-firebase.yml`](.github/workflows/deploy-firebase.yml) | change in `functions/`, `firestore.rules` or `firebase.json` on `main`, or manual | test the push job, wait for approval, deploy it and the Firestore rules |
 
 Secrets are exported as environment variables rather than written to disk —
 build-logic reads the environment before `secrets.properties`, so no credential
@@ -181,14 +181,14 @@ covered; streaming is worldwide.
 ```bash
 cd functions && npm install
 npm test
-firebase deploy --only firestore:rules
 ```
 
-The function itself is deployed by GitHub Actions: merge a change in
-`functions/`, then approve the run. Set it up once:
+The function and `firestore.rules` are deployed by GitHub Actions: merge a
+change, then approve the run. Edits made in the Firebase console are overwritten
+by the next deploy. Set it up once:
 
 1. Settings → Environments → New environment, named `firebase`. Turn on **Required reviewers** and add yourself.
-2. In Google Cloud Shell, as project owner, run `bash .github/scripts/setup-functions-deploy.sh <project-id>` from a clone of this repo.
+2. In Google Cloud Shell, as project owner, run `bash .github/scripts/setup-firebase-deploy.sh <project-id>` from a clone of this repo.
 3. Add the two values it prints under the environment's **variables**. They are not secret.
 
 No key is stored: Google accepts only approved runs of this repo's `main`.
