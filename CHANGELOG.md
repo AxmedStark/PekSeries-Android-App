@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.32] - 2026-12-25
+### Added
+- **Baseline Profile:** The app brings a list of the code its main screens use, so the phone prepares that code when the app is installed or updated. The first starts after that are about 16% faster.
+
 ## [1.11.31] - 2026-12-24
 ### Changed
 - **Saved Statistics First:** Profile shows the saved statistics at once and updates them if the server has newer ones. It no longer asks the server for every subscribed show just to count them.

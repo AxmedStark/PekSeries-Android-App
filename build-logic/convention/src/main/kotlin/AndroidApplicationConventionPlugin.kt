@@ -50,16 +50,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                         signingConfig = signingConfigs.getByName(RELEASE_SIGNING_CONFIG)
                     }
                 }
-
-                // The release build, but installable without the release key and
-                // open to the profiler. For :benchmark, never for users.
-                create(PekBuildConfig.BENCHMARK_BUILD_TYPE) {
-                    initWith(getByName("release"))
-                    signingConfig = signingConfigs.getByName("debug")
-                    matchingFallbacks += "release"
-                    isProfileable = true
-                }
             }
+            createBenchmarkBuildType(this)
 
             buildFeatures {
                 buildConfig = true
@@ -81,6 +73,28 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 language { enableSplit = true }
                 density { enableSplit = true }
                 abi { enableSplit = true }
+            }
+        }
+    }
+
+    /**
+     * The release build, but installable without the release key and open to the
+     * profiler. For `:benchmark`, never for users.
+     */
+    private fun Project.createBenchmarkBuildType(extension: ApplicationExtension) = with(extension) {
+        // A baseline profile lists classes by name, so it has to be recorded on a
+        // build whose names R8 has not changed.
+        val keepNames = providers.gradleProperty(PekBuildConfig.KEEP_NAMES_PROPERTY).orNull.toBoolean()
+
+        buildTypes.create(PekBuildConfig.BENCHMARK_BUILD_TYPE) {
+            initWith(buildTypes.getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            isProfileable = true
+
+            if (keepNames) {
+                isMinifyEnabled = false
+                isShrinkResources = false
             }
         }
     }

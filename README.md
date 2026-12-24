@@ -189,7 +189,7 @@ install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the phone has a build
 signed with another key: uninstall that one first, which signs you out. Then:
 
 ```bash
-adb shell am instrument -w az.pekstudios.pekseries.benchmark/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class az.pekstudios.pekseries.benchmark.StartupBenchmark az.pekstudios.pekseries.benchmark/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Do not use `connectedCheck` here: it removes the app afterwards, sign-in included.
@@ -197,6 +197,31 @@ Do not use `connectedCheck` here: it removes the app afterwards, sign-in include
 Compare only runs from the same phone and network. Since 1.11.28 "loaded" means
 the saved shows are on screen, not that the server has answered. An error screen
 counts as loaded too.
+
+## Baseline profile
+
+`app/src/main/baseline-prof.txt` lists the code the main screens run, so the phone
+compiles it at install time and not while the user waits. The file is recorded,
+never edited by hand. Record it again after a big change to these screens or an
+upgrade of Compose.
+
+It needs a phone with Android 14 or newer, unlocked and signed in: on older ones
+the recording would remove the app first. It only opens and scrolls screens. R8
+renames classes, so record on a build without it:
+
+```bash
+./gradlew :app:installProdBenchmark :benchmark:installBenchmark -Ppekseries.keepNames=true
+```
+
+```bash
+adb shell am instrument -w -e class az.pekstudios.pekseries.benchmark.BaselineProfileGenerator az.pekstudios.pekseries.benchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+```bash
+adb shell cat /sdcard/Android/media/az.pekstudios.pekseries.benchmark/BaselineProfileGenerator_mainScreens-baseline-prof.txt > app/src/main/baseline-prof.txt
+```
+
+Then install the normal build again and run the [startup benchmark](#startup-benchmark).
 
 ## Crash reports
 
