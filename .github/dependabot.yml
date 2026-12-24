@@ -1,0 +1,57 @@
+version: 2
+
+# Weekly, in few pull requests: small updates arrive grouped, every major update
+# comes alone so it can be reviewed or closed on its own.
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    # Skip releases younger than a week, they are the ones that get pulled back.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    groups:
+      # These have to match each other, so they move together, majors included.
+      build-tools:
+        patterns:
+          - org.jetbrains.kotlin*
+          - com.google.devtools.ksp*
+          - com.android.*
+          - com.google.dagger*
+      libraries:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    groups:
+      functions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    groups:
+      actions:
+        patterns:
+          - "*"
