@@ -5,6 +5,17 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.8] - 2026-12-24
+### Fixed
+- **Missed Pushes For Late US Shows:** the push job asked TVMaze for "today" only, so an episode airing just before midnight in New York was gone from the list by the next run. It now asks for every local date the hour can fall on.
+- **Missed And Repeated Pushes Around The Hour:** the job counted back from the moment it happened to start, so a late start left a gap and an episode exactly on the edge could be sent twice. It now covers whole clock hours based on the scheduled time.
+- **No Pushes For TV Outside The US:** the job only read the US TV schedule. It now also covers Canada, the UK, Australia, Turkey, Russia, South Korea and Japan. Streaming was already worldwide.
+- **One Failed Request Lost The Whole Hour:** failed or rate limited TVMaze requests are now retried, and one schedule that stays down no longer stops the others. If all of them fail, the run is reported as failed instead of successful.
+
+### Changed
+- Push text no longer includes a time. It was the server's time (UTC) rather than the user's, and about half of the streaming entries have no real air time.
+- The push job now has unit tests (`npm test` in `functions/`).
+
 ## [1.11.7] - 2026-12-24
 ### Fixed
 - **Home Said "Nothing Here" On A Failed Load:** when every show on the page failed its lookup, for example because TVMaze was rate limiting, the failures were dropped and Home showed the empty state. It now shows the error with Retry.
