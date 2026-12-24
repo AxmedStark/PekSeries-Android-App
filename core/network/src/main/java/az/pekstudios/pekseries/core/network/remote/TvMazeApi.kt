@@ -5,6 +5,7 @@ import az.pekstudios.pekseries.core.model.SearchResponseItem
 import az.pekstudios.pekseries.core.model.TvMazeEpisodeDto
 import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -23,11 +24,17 @@ interface TvMazeApi {
     ): List<TvMazeEpisodeDto>
 
     @GET("shows/{id}/episodes")
-    suspend fun getShowEpisodes(@Path("id") showId: String): List<Episode>
+    suspend fun getShowEpisodes(
+        @Path("id") showId: String,
+        @Header("Cache-Control") cacheRule: String? = null,
+    ): List<Episode>
 
     @GET("search/shows")
     suspend fun searchSeries(@Query("q") query: String): List<SearchResponseItem>
 
     @GET("shows/{id}")
-    suspend fun getShowById(@Path("id") showId: String): TvMazeShowDto
+    suspend fun getShowById(
+        @Path("id") showId: String,
+        @Header("Cache-Control") cacheRule: String? = null,
+    ): TvMazeShowDto
 }

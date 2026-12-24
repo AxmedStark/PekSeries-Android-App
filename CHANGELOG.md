@@ -5,6 +5,16 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.29] - 2026-12-24
+### Added
+- **Watchlist Without Internet:** The Watchlist opens with the lists saved from the last time and says "No internet". When the connection is back, it updates by itself.
+
+### Changed
+- **Saved Lists First:** The Watchlist shows the saved lists at once while it asks the server for new ones. Refreshing always asks the server, and the lists stay on screen if that fails.
+
+### Fixed
+- **Empty Watchlist Without Internet:** It said "No subscriptions yet" when none of the shows could be loaded.
+
 ## [1.11.28] - 2026-12-24
 ### Added
 - **Home Without Internet:** Home opens with the shows saved from the last time and says "No internet" above the list. When the connection is back, it updates by itself.

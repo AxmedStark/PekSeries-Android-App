@@ -1,7 +1,12 @@
 package az.pekstudios.pekseries.core.data.repository
 
+import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
+import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TvMazeShowDto
+import az.pekstudios.pekseries.core.network.CacheRule
+import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.auth.FirebaseAuth
@@ -12,12 +17,15 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import com.google.firebase.messaging.FirebaseMessaging
+import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.io.IOException
 
 class SubscriptionRepositoryImplTest {
 
@@ -26,10 +34,11 @@ class SubscriptionRepositoryImplTest {
         every { collection("users").document("me").collection("subscriptions") } returns subscriptions
     }
     private val auth = mockk<FirebaseAuth> { every { currentUser?.uid } returns "me" }
+    private val tvMazeApi = mockk<TvMazeApi>()
     private val messaging = mockk<FirebaseMessaging> {
         every { subscribeToTopic(any()) } returns Tasks.forResult(null)
     }
-    private val repository = SubscriptionRepositoryImpl(mockk(), firestore, auth, messaging)
+    private val repository = SubscriptionRepositoryImpl(tvMazeApi, firestore, auth, messaging)
 
     @Test
     fun `a new subscription stores both ids`() = runTest {
@@ -63,6 +72,55 @@ class SubscriptionRepositoryImplTest {
         assertThat(repository.getSubscribedTmdbIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf("1000")))
     }
 
+    /** Without internet every show fails, and an empty list would say "No subscriptions yet". */
+    @Test
+    fun `it is a failure, not an empty list, if no show can be loaded`() = runTest {
+        givenSaved("10" to null, "20" to null)
+        coEvery { tvMazeApi.getShowById(any(), any()) } throws IOException()
+
+        assertThat(repository.getSubscribedShows(LoadFrom.Server)).isEqualTo(PekResult.Failure(DataError.Network))
+        assertThat(repository.getUpcomingEpisodes(LoadFrom.Server)).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
+    @Test
+    fun `one show that cannot be loaded does not hide the others`() = runTest {
+        givenSaved("10" to null, "20" to null)
+        coEvery { tvMazeApi.getShowById("10", any()) } throws IOException()
+        coEvery { tvMazeApi.getShowById("20", any()) } returns show(20)
+
+        val shows = (repository.getSubscribedShows(LoadFrom.Server) as PekResult.Success).data
+
+        assertThat(shows.map { it.id }).containsExactly("tvmaze_20")
+    }
+
+    @Test
+    fun `no upcoming episodes is an empty list, not a failure`() = runTest {
+        givenSaved("10" to null)
+        coEvery { tvMazeApi.getShowById("10", any()) } returns show(10)
+        coEvery { tvMazeApi.getShowEpisodes("10", any()) } returns emptyList()
+
+        assertThat(repository.getUpcomingEpisodes(LoadFrom.Server)).isEqualTo(PekResult.Success(emptyList<Show>()))
+    }
+
+    @Test
+    fun `shows are read from the phone or asked for, as requested`() = runTest {
+        givenSaved("10" to null)
+        val documents = subscriptions.get()
+        every { subscriptions.get(Source.CACHE) } returns documents
+        coEvery { tvMazeApi.getShowById("10", any()) } returns show(10)
+        coEvery { tvMazeApi.getShowEpisodes("10", any()) } returns emptyList()
+
+        repository.getUpcomingEpisodes(LoadFrom.Saved)
+        repository.getUpcomingEpisodes(LoadFrom.Server)
+
+        coVerifyOrder {
+            tvMazeApi.getShowById("10", CacheRule.SAVED_ONLY)
+            tvMazeApi.getShowEpisodes("10", CacheRule.SAVED_ONLY)
+            tvMazeApi.getShowById("10", CacheRule.ASK_SERVER)
+            tvMazeApi.getShowEpisodes("10", CacheRule.ASK_SERVER)
+        }
+    }
+
     /** `set` would bring back a subscription removed while the id was looked up. */
     @Test
     fun `saving a TMDB id only ever updates an existing subscription`() = runTest {
@@ -81,6 +139,8 @@ class SubscriptionRepositoryImplTest {
         every { subscriptions.document(id) } returns document
         return document
     }
+
+    private fun show(id: Int) = TvMazeShowDto(id = id, name = "Show $id", image = null)
 
     private fun givenSaved(vararg ids: Pair<String, String?>) {
         val documents = ids.map { (tvMazeId, tmdbId) ->

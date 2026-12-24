@@ -2,10 +2,14 @@ package az.pekstudios.pekseries.feature.watchlist
 
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -22,7 +26,7 @@ class WatchlistViewModelTest {
         repository.upcomingResult = PekResult.Success(TestData.shows(2))
         repository.subscribedShowsResult = PekResult.Success(TestData.shows(3))
 
-        val state = WatchlistViewModel(repository).uiState.value
+        val state = viewModel().uiState.value
 
         assertThat(state.upcoming).hasSize(2)
         assertThat(state.subscriptions).hasSize(3)
@@ -39,7 +43,7 @@ class WatchlistViewModelTest {
         repository.upcomingResult = PekResult.Failure(DataError.Network)
         repository.subscribedShowsResult = PekResult.Failure(DataError.Network)
 
-        val state = WatchlistViewModel(repository).uiState.value
+        val state = viewModel().uiState.value
 
         assertThat(state.error).isEqualTo(DataError.Network)
         assertThat(state.isInitialLoading).isFalse()
@@ -50,7 +54,7 @@ class WatchlistViewModelTest {
         repository.upcomingResult = PekResult.Success(TestData.shows(2))
         repository.subscribedShowsResult = PekResult.Failure(DataError.RateLimited)
 
-        val state = WatchlistViewModel(repository).uiState.value
+        val state = viewModel().uiState.value
 
         assertThat(state.upcoming).hasSize(2)
         assertThat(state.error).isEqualTo(DataError.RateLimited)
@@ -61,7 +65,7 @@ class WatchlistViewModelTest {
         repository.upcomingResult = PekResult.Failure(DataError.Unauthenticated)
         repository.subscribedShowsResult = PekResult.Failure(DataError.Unauthenticated)
 
-        val state = WatchlistViewModel(repository).uiState.value
+        val state = viewModel().uiState.value
 
         assertThat(state.error).isEqualTo(DataError.Unauthenticated)
         assertThat(state.isEmpty).isTrue()
@@ -71,7 +75,7 @@ class WatchlistViewModelTest {
     fun `retry clears a previous error once the call succeeds`() = runTest {
         repository.upcomingResult = PekResult.Failure(DataError.Network)
         repository.subscribedShowsResult = PekResult.Failure(DataError.Network)
-        val vm = WatchlistViewModel(repository)
+        val vm = viewModel()
         assertThat(vm.uiState.value.error).isNotNull()
 
         repository.upcomingResult = PekResult.Success(TestData.shows(1))
@@ -87,6 +91,99 @@ class WatchlistViewModelTest {
         repository.upcomingResult = PekResult.Success(emptyList())
         repository.subscribedShowsResult = PekResult.Success(emptyList())
 
-        assertThat(WatchlistViewModel(repository).uiState.value.isEmpty).isTrue()
+        assertThat(viewModel().uiState.value.isEmpty).isTrue()
+    }
+
+    @Test
+    fun `saved lists appear while the server is asked, then the new ones`() = runTest {
+        givenSaved()
+        givenServer(PekResult.Success(TestData.shows(4)))
+        val server = CompletableDeferred<Unit>()
+        repository.beforeSubscribedShows = { server.await() }
+        val vm = viewModel()
+
+        assertThat(vm.uiState.value)
+            .isEqualTo(WatchlistUiState(TestData.shows(1), TestData.shows(3), isInitialLoading = false))
+
+        server.complete(Unit)
+        assertThat(vm.uiState.value)
+            .isEqualTo(WatchlistUiState(TestData.shows(4), TestData.shows(4), isInitialLoading = false))
+    }
+
+    @Test
+    fun `saved lists stay when the server cannot be reached`() = runTest {
+        givenSaved()
+        givenServer(PekResult.Failure(DataError.Network))
+
+        val state = viewModel().uiState.value
+
+        assertThat(state.subscriptions).hasSize(3)
+        assertThat(state.updateFailed).isTrue()
+        assertThat(state.error).isNull()
+    }
+
+    /** Firestore answers with an empty list if it has nothing saved, which is not "no subscriptions". */
+    @Test
+    fun `an empty saved list is not shown`() = runTest {
+        repository.savedShowsResult = PekResult.Success(emptyList())
+        repository.savedUpcomingResult = PekResult.Success(emptyList())
+        repository.beforeSubscribedShows = { awaitCancellation() }
+
+        assertThat(viewModel().uiState.value.isInitialLoading).isTrue()
+    }
+
+    @Test
+    fun `a refresh that fails keeps the lists`() = runTest {
+        givenServer(PekResult.Success(TestData.shows(2)))
+        val vm = viewModel()
+        givenServer(PekResult.Failure(DataError.Server))
+
+        vm.retry()
+
+        val state = vm.uiState.value
+        assertThat(state.subscriptions).hasSize(2)
+        assertThat(state.updateFailed).isTrue()
+        assertThat(state.error).isNull()
+        assertThat(state.isRefreshing).isFalse()
+    }
+
+    @Test
+    fun `old lists are updated by themselves when the connection is back`() = runTest {
+        network.isOnline.value = false
+        givenSaved()
+        givenServer(PekResult.Failure(DataError.Network))
+        val vm = viewModel()
+
+        givenServer(PekResult.Success(TestData.shows(4)))
+        network.isOnline.value = true
+
+        assertThat(vm.uiState.value.subscriptions).hasSize(4)
+        assertThat(vm.uiState.value.updateFailed).isFalse()
+    }
+
+    @Test
+    fun `lists that are up to date are not loaded again when the connection is back`() = runTest {
+        givenServer(PekResult.Success(TestData.shows(2)))
+        val vm = viewModel()
+        givenServer(PekResult.Success(TestData.shows(4)))
+
+        network.isOnline.value = false
+        network.isOnline.value = true
+
+        assertThat(vm.uiState.value.subscriptions).hasSize(2)
+    }
+
+    private val network = FakeNetworkMonitor()
+
+    private fun viewModel() = WatchlistViewModel(repository, network)
+
+    private fun givenSaved() {
+        repository.savedUpcomingResult = PekResult.Success(TestData.shows(1))
+        repository.savedShowsResult = PekResult.Success(TestData.shows(3))
+    }
+
+    private fun givenServer(result: PekResult<List<Show>>) {
+        repository.upcomingResult = result
+        repository.subscribedShowsResult = result
     }
 }

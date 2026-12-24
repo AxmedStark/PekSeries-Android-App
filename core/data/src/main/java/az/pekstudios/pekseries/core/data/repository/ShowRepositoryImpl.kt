@@ -17,7 +17,6 @@ import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
 import az.pekstudios.pekseries.core.network.BuildConfig
-import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
@@ -135,9 +134,4 @@ class ShowRepositoryImpl @Inject constructor(
     private companion object {
         const val PAGE_LIMIT = 15
     }
-}
-
-private fun LoadFrom.cacheRule() = when (this) {
-    LoadFrom.Saved -> CacheRule.SAVED_ONLY
-    LoadFrom.Server -> CacheRule.ASK_SERVER
 }

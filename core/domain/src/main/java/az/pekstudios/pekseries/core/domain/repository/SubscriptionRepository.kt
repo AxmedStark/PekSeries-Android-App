@@ -10,10 +10,11 @@ import az.pekstudios.pekseries.core.model.Show
  */
 interface SubscriptionRepository {
 
-    suspend fun getSubscribedShows(): PekResult<List<Show>>
+    /** Fails only if none of the shows could be loaded. */
+    suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>>
 
     /** Subscribed shows that have an episode airing in the future, soonest first. */
-    suspend fun getUpcomingEpisodes(): PekResult<List<Show>>
+    suspend fun getUpcomingEpisodes(from: LoadFrom): PekResult<List<Show>>
 
     suspend fun getSubscribedIds(): PekResult<Set<String>>
 
