@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.pekseries.android.feature)
-    alias(libs.plugins.pekseries.android.firebase)
 }
 
 android {
@@ -12,6 +11,4 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.coil.compose)
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.messaging)
 }

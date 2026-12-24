@@ -13,6 +13,7 @@ dependencies {
     // Lets Credential Manager ask Google Play services for Google accounts.
     runtimeOnly(libs.androidx.credentials.play.services)
     implementation(libs.google.id)
+    implementation(libs.timber)
 
     testImplementation(libs.robolectric)
 }

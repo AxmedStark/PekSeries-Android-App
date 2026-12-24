@@ -5,6 +5,17 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.39] - 2026-12-25
+### Changed
+- **Module Dependencies:** Every module lists only what its own code uses. `:app` no longer lists the database, settings, network and model modules, and Profile no longer lists Firebase.
+- **hiltViewModel:** It comes from its own small library now instead of the one for the navigation library.
+
+### Removed
+- **Unused Libraries:** The adaptive navigation library, which nothing used, `room-ktx`, which is empty since Room 2.7, and the setup for on-device tests, which do not exist.
+
+### Fixed
+- **Module Diagram:** `ARCHITECTURE.md` showed that `:core:data` uses the database. It does not.
+
 ## [1.11.38] - 2026-12-25
 ### Changed
 - **TVMaze API Models:** The classes that describe TVMaze answers moved from `:core:model` to `:core:network`, next to the TMDB ones. Episodes have their own API class now instead of filling the app's `Episode` directly.

@@ -10,7 +10,6 @@ android {
 
 dependencies {
     api(projects.core.domain)
-    implementation(projects.core.model)
     implementation(projects.core.datastore)
     implementation(projects.core.network)
 
@@ -23,11 +22,6 @@ dependencies {
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)
-    testImplementation(projects.core.datastore)
     testImplementation(libs.androidx.datastore.preferences)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.truth)
-    testImplementation(libs.mockk)
-    testImplementation(libs.turbine)
     testImplementation(libs.robolectric)
 }

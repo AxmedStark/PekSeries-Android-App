@@ -9,10 +9,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.core.model)
-
     testImplementation(projects.core.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
-    testImplementation(libs.androidx.room.testing)
 }

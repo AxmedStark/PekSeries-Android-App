@@ -41,11 +41,12 @@ graph TD
 
     data --> domain
     data --> network
-    data --> database
     data --> datastore
 
     domain --> model
     ui --> domain
+    work --> domain
+    work --> ui
     work --> database
 
     classDef feature fill:#2d4a3e,stroke:#4a7a63,color:#fff
@@ -63,7 +64,7 @@ graph TD
 | `:app` | Shell only: `Application`, `MainActivity`, navigation graph. Supplies the Hilt bindings that satisfy the domain interfaces. |
 | `:core:model` | Plain data classes. No Android, no framework: a plain Kotlin module, like `:core:domain` and `:core:testing`. |
 | `:core:domain` | Repository **interfaces**, use cases, `PekResult`, `DataError`, validation. The contract layer. |
-| `:core:data` | Implementations of those interfaces. The only module that knows about Retrofit, Firestore and Room together. |
+| `:core:data` | Implementations of those interfaces. The only module that knows about Retrofit and Firestore together. |
 | `:core:network` | Retrofit service definitions, wire DTOs and the HTTP client: cache, time limit, retry. Nothing else. |
 | `:core:database` | Room database, entities, DAOs. |
 | `:core:datastore` | Typed user preferences over DataStore. |
@@ -149,6 +150,10 @@ dependencies {
 Available: `pekseries.android.{application, application.compose, benchmark,
 library, library.compose, feature, hilt, room, firebase}` and
 `pekseries.jvm.library` for a module of plain Kotlin.
+
+A module lists only what its own code uses. Two modules bring more with them:
+`:core:domain` brings `:core:model`, and `:core:testing` brings the test
+libraries.
 
 > **AGP 9 note.** `CommonExtension` lost both its generics and its
 > `defaultConfig { }` Action overloads. The widely-copied Now-in-Android

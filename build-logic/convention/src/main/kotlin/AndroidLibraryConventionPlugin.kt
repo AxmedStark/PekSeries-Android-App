@@ -34,7 +34,6 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
         dependencies {
             add("testImplementation", libs.library("junit"))
-            add("androidTestImplementation", libs.library("androidx-junit"))
         }
     }
 }

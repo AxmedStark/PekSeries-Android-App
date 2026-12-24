@@ -9,6 +9,4 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(projects.core.testing)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.truth)
 }

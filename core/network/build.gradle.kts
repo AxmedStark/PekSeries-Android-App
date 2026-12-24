@@ -30,7 +30,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp.logging.interceptor)
-    implementation(libs.timber)
 
     // Chucker is referenced unconditionally from NetworkModule, so the release
     // variant needs the no-op artifact that keeps the same API surface.
