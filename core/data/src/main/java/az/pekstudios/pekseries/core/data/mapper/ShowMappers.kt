@@ -2,6 +2,7 @@ package az.pekstudios.pekseries.core.data.mapper
 
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
+import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
 import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
@@ -71,5 +72,3 @@ internal fun TvMazeShowDto.toUpcomingShow(
     isSubscribed = true,
     airTimeMs = airstamp.toEpochMilli(),
 )
-
-internal const val TVMAZE_ID_PREFIX = "tvmaze_"

@@ -67,8 +67,10 @@ class MainActivity : ComponentActivity() {
             ?.takeIf { it.scheme == PekDeepLink.SCHEME && it.host == PekDeepLink.HOST_SHOW }
             ?.lastPathSegment
 
-        return fromUri?.takeIf { it.isNotBlank() }
+        val tvMazeId = fromUri?.takeIf { it.isNotBlank() }
             ?: getStringExtra(EXTRA_SHOW_ID)?.takeIf { it.isNotBlank() }
+
+        return tvMazeId?.let(PekDeepLink::detailId)
     }
 
     /** Prints the token so a test push can be sent from the Firebase console. */

@@ -5,6 +5,13 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.6] - 2026-12-24
+### Fixed
+- **Push Tap Opened The Wrong Show:** the Cloud Function sends the bare TVMaze id, but the detail screen reads an id without the `tvmaze_` prefix as a TMDB one, so tapping a notification opened an unrelated show or "not found". `MainActivity` now marks the id as a TVMaze one, which also covers notifications already on the device and needs no function deploy.
+
+### Changed
+- `TVMAZE_ID_PREFIX` now lives once in `:core:model` instead of being copied in the data, domain and detail modules.
+
 ## [1.11.5] - 2026-08-20
 ### Changed
 - **Cloud Functions Runtime → Node 22:** Node 20 was deprecated on 2026-04-30 and is decommissioned on **2026-10-30**, after which the function can no longer be deployed at all. Bumped `functions/package.json` engines to `22`. The library versions are deliberately left alone: `firebase-admin@14` and `firebase-functions@7` are both major upgrades with breaking changes, and are not worth bundling into an outage fix.
