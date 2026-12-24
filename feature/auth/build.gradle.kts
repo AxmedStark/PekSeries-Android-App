@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.pekseries.android.feature)
-    alias(libs.plugins.pekseries.android.firebase)
 }
 
 android {
@@ -10,7 +9,10 @@ android {
 dependencies {
     implementation(projects.core.domain)
 
-    implementation(libs.firebase.auth)
-    implementation(libs.play.services.auth)
-    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.credentials)
+    // Lets Credential Manager ask Google Play services for Google accounts.
+    runtimeOnly(libs.androidx.credentials.play.services)
+    implementation(libs.google.id)
+
+    testImplementation(libs.robolectric)
 }

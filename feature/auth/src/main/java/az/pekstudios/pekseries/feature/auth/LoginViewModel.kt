@@ -10,8 +10,6 @@ import az.pekstudios.pekseries.core.domain.onFailure
 import az.pekstudios.pekseries.core.domain.repository.AuthRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,6 +41,7 @@ class LoginViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val subscriptionRepository: SubscriptionRepository,
     private val userProfileRepository: UserProfileRepository,
+    private val googleAccountPicker: GoogleAccountPicker,
 ) : ViewModel() {
 
     /**
@@ -92,10 +91,23 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    fun signInWithGoogle(idToken: String) {
+    /** [activityContext] is what Google's account picker opens on top of; it is not kept. */
+    fun signInWithGoogle(activityContext: Context) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
-            handleAuthResult(authRepository.signInWithGoogle(idToken))
+            _uiState.update { it.copy(isSubmitting = true, error = null, message = null) }
+
+            when (val picked = googleAccountPicker.pickIdToken(activityContext)) {
+                is PekResult.Success -> {
+                    val idToken = picked.data
+                    if (idToken == null) {
+                        _uiState.update { it.copy(isSubmitting = false) }
+                    } else {
+                        handleAuthResult(authRepository.signInWithGoogle(idToken))
+                    }
+                }
+
+                is PekResult.Failure -> handleAuthResult(picked)
+            }
         }
     }
 
@@ -121,19 +133,17 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    fun logout(context: Context) {
+    fun logout() {
         viewModelScope.launch {
             authRepository.signOut()
 
             // Local name/photo overrides must not carry over to the next account.
             userProfileRepository.clearLocalProfile()
 
-            // Clears the cached Google account so the picker appears again
-            // rather than silently reusing the last one.
-            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
-            GoogleSignIn.getClient(context, options).signOut()
-
             _uiState.value = LoginUiState()
+
+            // Last, because it can take a moment and the login screen is already up.
+            googleAccountPicker.forgetAccount()
         }
     }
 

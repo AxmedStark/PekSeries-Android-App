@@ -39,6 +39,7 @@ fun DataError.toUserMessage(): String = when (this) {
     DataError.Auth.UserDisabled -> "This account has been disabled."
     DataError.Auth.RequiresRecentLogin -> "Please sign in again to continue."
     DataError.Auth.TooManyAttempts -> "Too many attempts. Try again in a few minutes."
+    DataError.Auth.GoogleUnavailable -> "Google sign-in is not available right now. Try again, or use your email."
 }
 
 @Composable

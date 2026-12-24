@@ -23,6 +23,7 @@ class FakeAuthRepository : AuthRepository {
 
     val signInCalls = mutableListOf<Pair<String, String>>()
     val registerCalls = mutableListOf<Pair<String, String>>()
+    val googleCalls = mutableListOf<String>()
     val passwordResetCalls = mutableListOf<String>()
     var signOutCallCount = 0
 
@@ -39,6 +40,7 @@ class FakeAuthRepository : AuthRepository {
     }
 
     override suspend fun signInWithGoogle(idToken: String): PekResult<Unit> {
+        googleCalls += idToken
         if (googleResult is PekResult.Success) signedIn.value = true
         return googleResult
     }

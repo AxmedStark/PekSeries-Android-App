@@ -49,5 +49,8 @@ sealed interface DataError {
         data object RequiresRecentLogin : Auth
 
         data object TooManyAttempts : Auth
+
+        /** The phone cannot offer Google accounts, for example without Google Play services. */
+        data object GoogleUnavailable : Auth
     }
 }

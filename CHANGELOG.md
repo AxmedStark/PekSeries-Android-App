@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.34] - 2026-12-25
+### Changed
+- **Google Sign-In:** "Sign in with Google" now uses Android's Credential Manager, because Google removed the old way from its newest library. Accounts and saved data stay the same.
+
+### Fixed
+- **Closing the Account Picker:** Closing Google's account picker without choosing no longer shows "Google sign-in failed (code 12501)".
+- **Phones Without Google Services:** The login screen now says that Google sign-in is not available and suggests the email instead of showing a code.
+
 ## [1.11.33] - 2026-12-25
 ### Added
 - **Show Details Without Internet:** A show you opened before opens with its saved text and episodes and says "No internet". When the connection is back, it updates by itself. The subscribe button is off until then.
