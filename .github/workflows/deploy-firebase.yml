@@ -1,9 +1,9 @@
-name: Deploy push job
+name: Deploy Firebase
 
 on:
   push:
     branches: [main]
-    paths: ['functions/**']
+    paths: ['functions/**', firestore.rules, firebase.json]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   # Never stop a deploy halfway.
-  group: deploy-functions
+  group: deploy-firebase
   cancel-in-progress: false
 
 jobs:
@@ -77,7 +77,8 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
-      - name: Deploy
+      # Checks that the rules compile before it changes anything.
+      - name: Deploy the push job and the Firestore rules
         env:
           PROJECT_ID: ${{ steps.auth.outputs.project_id }}
-        run: firebase deploy --only functions --project "$PROJECT_ID" --non-interactive
+        run: firebase deploy --only functions,firestore:rules --project "$PROJECT_ID" --non-interactive

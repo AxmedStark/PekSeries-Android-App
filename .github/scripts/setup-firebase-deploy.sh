@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Run once by the project owner in Google Cloud Shell, never in CI:
-#   bash .github/scripts/setup-functions-deploy.sh <project-id>
-# Lets the `firebase` environment of this repo deploy the push job without a
-# key. Safe to run again.
+#   bash .github/scripts/setup-firebase-deploy.sh <project-id>
+# Lets the `firebase` environment of this repo deploy the push job and
+# the Firestore rules without a key. Safe to run again.
 set -euo pipefail
 
-PROJECT="${1:?Usage: setup-functions-deploy.sh <project-id>}"
+PROJECT="${1:?Usage: setup-firebase-deploy.sh <project-id>}"
 REPOSITORY_ID=1144402085 # AxmedStark/PekSeries-Android-App, stays the same after a rename
 POOL=github
 PROVIDER=pekseries
@@ -19,7 +19,7 @@ gcloud iam service-accounts describe "$ACCOUNT" --project "$PROJECT" > /dev/null
   sleep 15 # a new account is not visible to the commands below right away
 }
 
-for role in roles/cloudfunctions.admin roles/cloudscheduler.admin roles/firebase.viewer; do
+for role in roles/cloudfunctions.admin roles/cloudscheduler.admin roles/firebase.viewer roles/firebaserules.admin; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$ACCOUNT" \
     --role "$role" --condition None --quiet > /dev/null
 done
