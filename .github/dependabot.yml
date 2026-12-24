@@ -20,6 +20,12 @@ updates:
           - com.google.devtools.ksp*
           - com.android.*
           - com.google.dagger*
+      # Navigation pulls in a newer Compose, so check the screens for all of them.
+      compose:
+        patterns:
+          - androidx.compose*
+          - androidx.navigation*
+          - androidx.hilt*
       libraries:
         patterns:
           - "*"

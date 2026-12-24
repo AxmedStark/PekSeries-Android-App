@@ -1,37 +1,37 @@
 [versions]
 # Build tooling
-agp = "9.2.1"
-kotlin = "2.2.10"
-ksp = "2.3.9"
-hilt = "2.59.2"
-gms = "4.4.4"
+agp = "9.5.3"
+kotlin = "2.4.21"
+ksp = "2.3.16"
+hilt = "2.61"
+gms = "4.6.0"
 detekt = "1.23.8"
 
 # AndroidX
 activityCompose = "1.8.0"
 composeBom = "2025.07.00"
-coreKtx = "1.10.1"
+coreKtx = "1.20.0"
 datastore = "1.1.1"
 hiltNavigationCompose = "1.3.0"
 lifecycleRuntimeKtx = "2.6.1"
 lifecycleViewmodelCompose = "2.10.0"
 materialIconsExtended = "1.7.8"
 navigationCompose = "2.9.8"
-room = "2.8.4"
+room = "2.8.5"
 
 # Google / Firebase
-firebaseBom = "34.12.0"
+firebaseBom = "35.3.0"
 playServicesAuth = "21.5.1"
 
 # Networking
-okhttp = "4.12.0"
+okhttp = "5.5.1"
 retrofit = "3.0.0"
 
 # Kotlin ecosystem
-kotlinxCoroutines = "1.10.2"
+kotlinxCoroutines = "1.11.0"
 
 # Tooling / debug
-chucker = "4.3.1"
+chucker = "4.4.0"
 coilCompose = "2.7.0"
 timber = "5.0.1"
 
@@ -41,10 +41,10 @@ junit = "4.13.2"
 javaxInject = "1"
 androidxTestCore = "1.6.1"
 junitVersion = "1.1.5"
-mockk = "1.13.13"
-robolectric = "4.16.1"
-truth = "1.4.4"
-turbine = "1.2.0"
+mockk = "1.14.13"
+robolectric = "4.18.1"
+truth = "1.4.5"
+turbine = "1.2.1"
 
 [libraries]
 # --- Gradle plugins consumed as artifacts by build-logic convention plugins ---
