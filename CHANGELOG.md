@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.27] - 2026-12-24
+### Added
+- **HTTP Cache:** Answers from TMDB and TVMaze are kept on the phone and reused for as long as the server allows, so the same data is not downloaded again and again.
+- **Retry:** When a server is busy, the app asks up to two more times before it shows an error.
+
+### Changed
+- **Time Limit:** A request that takes longer than 20 seconds in total now ends with an error instead of loading on.
+
 ## [1.11.26] - 2026-12-24
 ### Changed
 - **Faster Home:** The Home lists need two requests instead of up to sixty. Each show used to be looked up on TVMaze only to see whether you are subscribed to it. Shows that TVMaze does not know are now listed too.

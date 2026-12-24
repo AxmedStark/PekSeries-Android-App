@@ -64,7 +64,7 @@ graph TD
 | `:core:model` | Plain data classes. No Android, no framework. |
 | `:core:domain` | Repository **interfaces**, use cases, `PekResult`, `DataError`, validation. The contract layer. |
 | `:core:data` | Implementations of those interfaces. The only module that knows about Retrofit, Firestore and Room together. |
-| `:core:network` | Retrofit service definitions and wire DTOs. Nothing else. |
+| `:core:network` | Retrofit service definitions, wire DTOs and the HTTP client: cache, time limit, retry. Nothing else. |
 | `:core:database` | Room database, entities, DAOs. |
 | `:core:datastore` | Typed user preferences over DataStore. |
 | `:core:ui` | Theme plus shared Composables (`PekLoadingView`, `PekErrorView`, `PekEmptyView`). |
