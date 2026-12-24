@@ -19,6 +19,12 @@ inline fun <T, R> PekResult<T>.map(transform: (T) -> R): PekResult<R> = when (th
     is PekResult.Failure -> this
 }
 
+/** Goes on with a call that needs the value of this one, and can fail itself. */
+inline fun <T, R> PekResult<T>.flatMap(next: (T) -> PekResult<R>): PekResult<R> = when (this) {
+    is PekResult.Success -> next(data)
+    is PekResult.Failure -> this
+}
+
 inline fun <T> PekResult<T>.onSuccess(action: (T) -> Unit): PekResult<T> = apply {
     if (this is PekResult.Success) action(data)
 }

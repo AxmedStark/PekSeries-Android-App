@@ -31,6 +31,14 @@ class FakeShowRepository : ShowRepository {
     var tvMazeIdResult: PekResult<String> = PekResult.Success("1")
     var tmdbIdResult: PekResult<String> = PekResult.Success("1")
 
+    /** Answer requests for saved data. By default nothing is saved. */
+    var savedDetailsResult: PekResult<ShowDetails> = PekResult.Failure(DataError.Server)
+    var savedTvMazeIdResult: PekResult<String> = PekResult.Failure(DataError.Server)
+    var savedTmdbIdResult: PekResult<String> = PekResult.Failure(DataError.Server)
+
+    /** Runs before the server answers with the details; suspend in it to simulate a slow response. */
+    var beforeDetails: suspend () -> Unit = {}
+
     /** Per-show overrides of [tmdbIdResult], by TVMaze id. */
     val tmdbIdsByTvMazeId = mutableMapOf<String, PekResult<String>>()
 
@@ -76,7 +84,11 @@ class FakeShowRepository : ShowRepository {
         return searchResult
     }
 
-    override suspend fun getShowDetails(tmdbId: String) = detailsResult
+    override suspend fun getShowDetails(tmdbId: String, savedOnly: Boolean): PekResult<ShowDetails> {
+        if (savedOnly) return savedDetailsResult
+        beforeDetails()
+        return detailsResult
+    }
 
     override suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean): PekResult<List<Episode>> {
         val episodes = if (savedOnly) savedEpisodesById[tvMazeId] else episodesById[tvMazeId]
@@ -87,9 +99,11 @@ class FakeShowRepository : ShowRepository {
         }
     }
 
-    override suspend fun findTvMazeId(details: ShowDetails) = tvMazeIdResult
+    override suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean) =
+        if (savedOnly) savedTvMazeIdResult else tvMazeIdResult
 
-    override suspend fun findTmdbId(tvMazeId: String) = tmdbIdsByTvMazeId[tvMazeId] ?: tmdbIdResult
+    override suspend fun findTmdbId(tvMazeId: String, savedOnly: Boolean) =
+        if (savedOnly) savedTmdbIdResult else tmdbIdsByTvMazeId[tvMazeId] ?: tmdbIdResult
 
     fun failEverythingWith(error: DataError) {
         val failure = PekResult.Failure(error)

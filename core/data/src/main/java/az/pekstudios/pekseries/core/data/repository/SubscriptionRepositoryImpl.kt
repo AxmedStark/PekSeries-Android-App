@@ -87,9 +87,15 @@ class SubscriptionRepositoryImpl @Inject constructor(
         subscriptionsOrThrow().document(tvMazeId).update(TMDB_ID, tmdbId).await()
     }
 
-    override suspend fun isSubscribed(tvMazeId: String): PekResult<Boolean> = runCatchingData("isSubscribed") {
-        subscriptionsOrThrow().document(tvMazeId).get().await().exists()
-    }
+    override suspend fun isSubscribed(tvMazeId: String, from: LoadFrom): PekResult<Boolean> =
+        runCatchingData("isSubscribed") {
+            val document = subscriptionsOrThrow().document(tvMazeId)
+            val request = when (from) {
+                LoadFrom.Saved -> document.get(Source.CACHE)
+                LoadFrom.Server -> document.get()
+            }
+            request.await().exists()
+        }
 
     override suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean> =
         runCatchingData("toggleSubscription") {

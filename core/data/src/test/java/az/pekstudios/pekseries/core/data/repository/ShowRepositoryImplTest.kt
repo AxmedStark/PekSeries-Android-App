@@ -2,10 +2,16 @@ package az.pekstudios.pekseries.core.data.repository
 
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
+import az.pekstudios.pekseries.core.model.SearchResponseItem
+import az.pekstudios.pekseries.core.model.TvMazeExternalsDto
+import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
+import az.pekstudios.pekseries.core.network.remote.TmdbFindResponse
 import az.pekstudios.pekseries.core.network.remote.TmdbResponse
+import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
@@ -106,6 +112,85 @@ class ShowRepositoryImplTest {
             repository.getEpisodes("1", savedOnly = true),
         ).isEqualTo(PekResult.Success(listOf(TestData.episode("saved"))))
     }
+
+    @Test
+    fun `only saved details are limited to what is on the phone`() = runTest {
+        coEvery { tmdbApi.getShowDetails("1", any(), null, any(), any()) } returns detailsDto("new")
+        coEvery { tmdbApi.getShowDetails("1", any(), CacheRule.SAVED_ONLY, any(), any()) } returns detailsDto("saved")
+
+        assertThat(repository.getShowDetails("1").getOrNull()?.title).isEqualTo("new")
+        assertThat(repository.getShowDetails("1", savedOnly = true).getOrNull()?.title).isEqualTo("saved")
+    }
+
+    @Test
+    fun `the TVMaze id is found by the IMDb id first`() = runTest {
+        coEvery { tvMazeApi.getTvMazeShowByImdb("tt1", null) } returns mazeShow(10)
+
+        assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2))).isEqualTo(PekResult.Success("10"))
+    }
+
+    @Test
+    fun `the TVMaze id is found by the TVDB id if IMDb has no match`() = runTest {
+        coEvery { tvMazeApi.getTvMazeShowByImdb("tt1", null) } throws httpError(404)
+        coEvery { tvMazeApi.getTvMazeShowByTvdb(2, null) } returns mazeShow(20)
+
+        assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2))).isEqualTo(PekResult.Success("20"))
+    }
+
+    @Test
+    fun `the TVMaze id is found by the exact name if there is no other id`() = runTest {
+        coEvery { tvMazeApi.searchSeries("Dark", null) } returns
+            listOf(SearchResponseItem(1.0, mazeShow(1, "Dark Matter")), SearchResponseItem(0.9, mazeShow(30, "dark")))
+
+        assertThat(repository.findTvMazeId(details(imdbId = "", tvdbId = null))).isEqualTo(PekResult.Success("30"))
+    }
+
+    @Test
+    fun `a show that TVMaze does not have is not found`() = runTest {
+        coEvery { tvMazeApi.searchSeries("Dark", null) } returns emptyList()
+
+        assertThat(repository.findTvMazeId(details())).isEqualTo(PekResult.Failure(DataError.NotFound))
+    }
+
+    /** Only the saved answers are stubbed, so asking the server would fail this test. */
+    @Test
+    fun `every way to find a saved TVMaze id stays on the phone`() = runTest {
+        coEvery { tvMazeApi.getTvMazeShowByImdb("tt1", CacheRule.SAVED_ONLY) } throws httpError(504)
+        coEvery { tvMazeApi.getTvMazeShowByTvdb(2, CacheRule.SAVED_ONLY) } throws httpError(504)
+        coEvery { tvMazeApi.searchSeries("Dark", CacheRule.SAVED_ONLY) } returns
+            listOf(SearchResponseItem(1.0, mazeShow(30, "Dark")))
+
+        assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2), savedOnly = true))
+            .isEqualTo(PekResult.Success("30"))
+    }
+
+    /** Only the saved answers are stubbed, so asking the server would fail this test. */
+    @Test
+    fun `a saved TMDB id is found without asking the server`() = runTest {
+        coEvery { tvMazeApi.getShowById("10", CacheRule.SAVED_ONLY) } returns
+            mazeShow(10).copy(externals = TvMazeExternalsDto(imdb = "tt1", thetvdb = null))
+        coEvery { tmdbApi.findByExternalId("tt1", any(), CacheRule.SAVED_ONLY, any()) } returns
+            TmdbFindResponse(listOf(listItem(1000)))
+
+        assertThat(repository.findTmdbId("10", savedOnly = true)).isEqualTo(PekResult.Success("1000"))
+    }
+
+    private fun details(imdbId: String? = null, tvdbId: Int? = null) =
+        TestData.details(title = "Dark").copy(imdbId = imdbId, tvdbId = tvdbId)
+
+    private fun mazeShow(id: Int, name: String = "Dark") = TvMazeShowDto(id = id, name = name, image = null)
+
+    private fun detailsDto(name: String) = TmdbShowDetailDto(
+        id = 1,
+        name = name,
+        overview = null,
+        poster_path = null,
+        backdrop_path = null,
+        vote_average = null,
+        genres = null,
+        videos = null,
+        external_ids = null,
+    )
 
     private fun givenPage(vararg ids: Int) {
         coEvery { tmdbApi.getAiringToday(any(), any(), any()) } returns TmdbResponse(ids.map(::listItem))

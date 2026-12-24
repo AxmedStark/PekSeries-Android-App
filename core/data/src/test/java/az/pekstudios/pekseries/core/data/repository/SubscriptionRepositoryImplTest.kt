@@ -144,6 +144,25 @@ class SubscriptionRepositoryImplTest {
         verify(exactly = 0) { document.set(any()) }
     }
 
+    @Test
+    fun `whether a show is subscribed to is read from the phone if asked so`() = runTest {
+        val document = givenDocument("10", exists = true)
+        val fromServer = document.get()
+        every { document.get(Source.CACHE) } returns fromServer
+        every { document.get() } throws AssertionError("asked the server")
+
+        assertThat(repository.isSubscribed("10", LoadFrom.Saved)).isEqualTo(PekResult.Success(true))
+    }
+
+    /** `false` would offer to add a show that may already be added. */
+    @Test
+    fun `it is a failure if the phone does not know whether a show is subscribed to`() = runTest {
+        val document = givenDocument("10", exists = true)
+        every { document.get(Source.CACHE) } returns Tasks.forException(IOException("not saved"))
+
+        assertThat(repository.isSubscribed("10", LoadFrom.Saved)).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
     private fun givenDocument(id: String, exists: Boolean): DocumentReference {
         val snapshot = mockk<DocumentSnapshot> { every { exists() } returns exists }
         val document = mockk<DocumentReference> { every { get() } returns Tasks.forResult(snapshot) }

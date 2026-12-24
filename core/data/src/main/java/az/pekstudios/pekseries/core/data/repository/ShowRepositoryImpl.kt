@@ -7,7 +7,6 @@ import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.getOrDefault
 import az.pekstudios.pekseries.core.domain.getOrNull
-import az.pekstudios.pekseries.core.domain.isSuccess
 import az.pekstudios.pekseries.core.domain.map
 import az.pekstudios.pekseries.core.domain.orNotFound
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
@@ -17,7 +16,6 @@ import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
 import az.pekstudios.pekseries.core.network.BuildConfig
-import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
@@ -66,13 +64,14 @@ class ShowRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getShowDetails(tmdbId: String): PekResult<ShowDetails> =
-        runCatchingData("getShowDetails") { tmdbApi.getShowDetails(tmdbId, apiKey).toShowDetails() }
+    override suspend fun getShowDetails(tmdbId: String, savedOnly: Boolean): PekResult<ShowDetails> =
+        runCatchingData("getShowDetails") {
+            tmdbApi.getShowDetails(tmdbId, apiKey, savedOnlyRule(savedOnly)).toShowDetails()
+        }
 
     override suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean): PekResult<List<Episode>> =
         runCatchingData("getEpisodes") {
-            val cacheRule = if (savedOnly) CacheRule.SAVED_ONLY else null
-            tvMazeApi.getShowEpisodes(tvMazeId, cacheRule).reversed()
+            tvMazeApi.getShowEpisodes(tvMazeId, savedOnlyRule(savedOnly)).reversed()
         }
 
     /**
@@ -80,36 +79,33 @@ class ShowRepositoryImpl @Inject constructor(
      * Each strategy is attempted separately because TVMaze answers a miss with
      * 404 rather than an empty body.
      */
-    override suspend fun findTvMazeId(details: ShowDetails): PekResult<String> {
-        details.imdbId?.takeIf(String::isNotEmpty)?.let { imdb ->
-            val byImdb = runCatchingData("findTvMazeId(imdb)") {
-                tvMazeApi.getTvMazeShowByImdb(imdb).id.toString()
-            }
-            if (byImdb.isSuccess) return byImdb
-        }
+    override suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean): PekResult<String> {
+        val cacheRule = savedOnlyRule(savedOnly)
 
-        details.tvdbId?.let { tvdb ->
-            val byTvdb = runCatchingData("findTvMazeId(tvdb)") {
-                tvMazeApi.getTvMazeShowByTvdb(tvdb).id.toString()
-            }
-            if (byTvdb.isSuccess) return byTvdb
+        val byExternalId = details.imdbId?.takeIf(String::isNotEmpty)?.let { imdb ->
+            runCatchingData("findTvMazeId(imdb)") { tvMazeApi.getTvMazeShowByImdb(imdb, cacheRule) }.getOrNull()
+        } ?: details.tvdbId?.let { tvdb ->
+            runCatchingData("findTvMazeId(tvdb)") { tvMazeApi.getTvMazeShowByTvdb(tvdb, cacheRule) }.getOrNull()
         }
+        if (byExternalId != null) return PekResult.Success(byExternalId.id.toString())
 
         return runCatchingData("findTvMazeId(search)") {
-            tvMazeApi.searchSeries(details.title)
+            tvMazeApi.searchSeries(details.title, cacheRule)
                 .firstOrNull { it.show.name.equals(details.title, ignoreCase = true) }
                 ?.show?.id?.toString()
         }.orNotFound()
     }
 
-    override suspend fun findTmdbId(tvMazeId: String): PekResult<String> = runCatchingData("findTmdbId") {
-        val imdbId = tvMazeApi.getShowById(tvMazeId).externals?.imdb
-        if (imdbId.isNullOrEmpty()) {
-            null
-        } else {
-            tmdbApi.findByExternalId(imdbId, apiKey).tv_results.firstOrNull()?.id?.toString()
-        }
-    }.orNotFound()
+    override suspend fun findTmdbId(tvMazeId: String, savedOnly: Boolean): PekResult<String> =
+        runCatchingData("findTmdbId") {
+            val cacheRule = savedOnlyRule(savedOnly)
+            val imdbId = tvMazeApi.getShowById(tvMazeId, cacheRule).externals?.imdb
+            if (imdbId.isNullOrEmpty()) {
+                null
+            } else {
+                tmdbApi.findByExternalId(imdbId, apiKey, cacheRule).tv_results.firstOrNull()?.id?.toString()
+            }
+        }.orNotFound()
 
     /**
      * Loads a page of TMDB shows and marks the ones the user is subscribed to.

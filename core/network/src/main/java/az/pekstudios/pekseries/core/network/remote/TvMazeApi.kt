@@ -12,10 +12,16 @@ import retrofit2.http.Query
 interface TvMazeApi {
 
     @GET("lookup/shows")
-    suspend fun getTvMazeShowByImdb(@Query("imdb") imdbId: String): TvMazeShowDto
+    suspend fun getTvMazeShowByImdb(
+        @Query("imdb") imdbId: String,
+        @Header("Cache-Control") cacheRule: String? = null,
+    ): TvMazeShowDto
 
     @GET("lookup/shows")
-    suspend fun getTvMazeShowByTvdb(@Query("thetvdb") tvdbId: Int): TvMazeShowDto
+    suspend fun getTvMazeShowByTvdb(
+        @Query("thetvdb") tvdbId: Int,
+        @Header("Cache-Control") cacheRule: String? = null,
+    ): TvMazeShowDto
 
     @GET("schedule")
     suspend fun getSchedule(
@@ -30,7 +36,10 @@ interface TvMazeApi {
     ): List<Episode>
 
     @GET("search/shows")
-    suspend fun searchSeries(@Query("q") query: String): List<SearchResponseItem>
+    suspend fun searchSeries(
+        @Query("q") query: String,
+        @Header("Cache-Control") cacheRule: String? = null,
+    ): List<SearchResponseItem>
 
     @GET("shows/{id}")
     suspend fun getShowById(

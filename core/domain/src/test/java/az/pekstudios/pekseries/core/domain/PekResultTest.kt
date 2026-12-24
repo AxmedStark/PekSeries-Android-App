@@ -27,6 +27,29 @@ class PekResultTest {
     }
 
     @Test
+    fun `flatMap goes on after a success and stops at the first failure`() {
+        val failure: PekResult<Int> = PekResult.Failure(DataError.Network)
+        val steps = mutableListOf<Int>()
+
+        val result = PekResult.Success(1)
+            .flatMap {
+                steps += it
+                PekResult.Success(it + 1)
+            }
+            .flatMap {
+                steps += it
+                failure
+            }
+            .flatMap {
+                steps += it
+                PekResult.Success(it)
+            }
+
+        assertThat(result).isEqualTo(failure)
+        assertThat(steps).containsExactly(1, 2).inOrder()
+    }
+
+    @Test
     fun `getOrDefault returns the fallback only on failure`() {
         assertThat(PekResult.Success(5).getOrDefault(0)).isEqualTo(5)
         assertThat(PekResult.Failure(DataError.Server).getOrDefault(0)).isEqualTo(0)

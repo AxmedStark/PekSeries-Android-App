@@ -5,6 +5,17 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.33] - 2026-12-25
+### Added
+- **Show Details Without Internet:** A show you opened before opens with its saved text and episodes and says "No internet". When the connection is back, it updates by itself. The subscribe button is off until then.
+
+### Changed
+- **Saved Details First:** Show details appear at once from the phone while the app asks for newer ones, and they stay on screen if that fails.
+
+### Fixed
+- **Endless "Loading...":** A show that could not be loaded now says why and has a Retry button.
+- **False "Unavailable" Message:** Every show said for a moment that subscriptions are unavailable while it was loading. Now only a show that really cannot be tracked says so.
+
 ## [1.11.32] - 2026-12-25
 ### Added
 - **Baseline Profile:** The app brings a list of the code its main screens use, so the phone prepares that code when the app is installed or updated. The first starts after that are about 16% faster.

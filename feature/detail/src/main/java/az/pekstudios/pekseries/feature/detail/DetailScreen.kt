@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Episode
+import az.pekstudios.pekseries.core.ui.component.PekErrorView
+import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.theme.DarkBg
 import az.pekstudios.pekseries.core.ui.theme.Primary
 import coil.compose.AsyncImage
@@ -35,9 +37,9 @@ import kotlin.collections.isNotEmpty
 @Composable
 fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val episodes = uiState.episodes
     val isLoading = uiState.isLoading
-    val isSubscribed = uiState.isSubscribed
     val showDetails = uiState.details
 
     var selectedEpisode by remember { mutableStateOf<Episode?>(null) }
@@ -56,7 +58,7 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
     var isEpisodesExpanded by remember { mutableStateOf(false) }
     var visibleEpisodesCount by remember { mutableStateOf(10) }
     val visibleEpisodes = episodes.take(visibleEpisodesCount)
-    val canSubscribe = uiState.canSubscribe
+    val loadError = uiState.error.takeIf { showDetails == null }
 
     Box(modifier = Modifier.fillMaxSize().background(DarkBg)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -70,6 +72,11 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White)
                             }
+                            // Being offline is said even if nothing had to be updated: it turns the button off.
+                            if (showDetails != null && (uiState.updateFailed || !isOnline)) {
+                                Spacer(modifier = Modifier.weight(1f))
+                                UpdateFailedLabel(isOnline = isOnline)
+                            }
                         }
 
                         if (showDetails != null) {
@@ -80,42 +87,12 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(bottom = 16.dp),
                             )
-                        } else if (!isLoading) {
-                            Text(
-                                text = "Loading...",
-                                color = Color.White,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(bottom = 16.dp),
-                            )
                         }
 
-                        if (canSubscribe) {
-                            Button(
-                                onClick = { viewModel.toggleSubscription() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isSubscribed) Color.DarkGray else Primary,
-                                    contentColor = if (isSubscribed) Primary else DarkBg,
-                                ),
-                                modifier = Modifier.fillMaxWidth().height(50.dp),
-                            ) {
-                                Text(
-                                    text = if (isSubscribed) "Remove from Subscriptions" else "Add to Subscriptions",
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
+                        if (loadError != null) {
+                            PekErrorView(error = loadError, onRetry = viewModel::retry)
                         } else {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color.DarkGray.copy(alpha = 0.5f)),
-                            ) {
-                                Text(
-                                    text = "Tracking and subscriptions are unavailable for this show.",
-                                    color = Color.LightGray,
-                                    modifier = Modifier.padding(16.dp),
-                                    fontSize = 13.sp,
-                                )
-                            }
+                            SubscribeButton(uiState, isOnline, onClick = viewModel::toggleSubscription)
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))
@@ -184,6 +161,8 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
                     }
                 }
 
+                if (loadError != null) return@LazyColumn
+
                 stickyHeader {
                     Row(
                         modifier = Modifier
@@ -219,7 +198,7 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
                     if (episodes.isEmpty() && !isLoading) {
                         item {
                             Text(
-                                "No episodes found",
+                                if (uiState.updateFailed) "Episodes couldn't be loaded" else "No episodes found",
                                 color = Color.Gray,
                                 modifier = Modifier.padding(16.dp),
                             )
@@ -297,3 +276,45 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
         }
     }
 }
+
+/** Subscribing needs the server, so the button is off without internet. */
+@Composable
+private fun SubscribeButton(uiState: DetailUiState, isOnline: Boolean, onClick: () -> Unit) {
+    val isSubscribed = uiState.isSubscribed
+
+    if (uiState.canSubscribe) {
+        Button(
+            onClick = onClick,
+            enabled = isOnline,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isSubscribed) Color.DarkGray else Primary,
+                contentColor = if (isSubscribed) Primary else DarkBg,
+                disabledContainerColor = Color.DarkGray.copy(alpha = 0.5f),
+                disabledContentColor = Color.Gray,
+            ),
+            modifier = Modifier.fillMaxWidth().height(SUBSCRIBE_BUTTON_HEIGHT),
+        ) {
+            Text(
+                text = if (isSubscribed) "Remove from Subscriptions" else "Add to Subscriptions",
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    } else if (uiState.cannotSubscribe) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.DarkGray.copy(alpha = 0.5f)),
+        ) {
+            Text(
+                text = "Tracking and subscriptions are unavailable for this show.",
+                color = Color.LightGray,
+                modifier = Modifier.padding(16.dp),
+                fontSize = 13.sp,
+            )
+        }
+    } else {
+        // Keeps the place of the button, so the text below does not jump when it appears.
+        Spacer(modifier = Modifier.height(SUBSCRIBE_BUTTON_HEIGHT))
+    }
+}
+
+private val SUBSCRIBE_BUTTON_HEIGHT = 50.dp
