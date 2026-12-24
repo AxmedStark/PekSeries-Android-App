@@ -2,6 +2,7 @@ package az.pekstudios.pekseries.core.domain.usecase
 
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.model.WatchStats
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
@@ -26,38 +27,27 @@ class GetWatchStatsUseCaseTest {
 
     @Test
     fun `returns zeroes when nothing is subscribed`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Success(emptyList())
+        subscriptions.subscribedIdsResult = PekResult.Success(emptySet())
 
-        val result = useCase()
+        val result = useCase(LoadFrom.Server)
 
         assertThat(result).isEqualTo(PekResult.Success(WatchStats.EMPTY))
     }
 
     @Test
     fun `sums real episode runtimes across every subscribed show`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Success(
-            listOf(TestData.show(id = "tvmaze_1"), TestData.show(id = "tvmaze_2")),
+        subscriptions.subscribedIdsResult = PekResult.Success(
+            setOf("1", "2"),
         )
         shows.episodesById["1"] = listOf(TestData.episode("1", runtime = 30), TestData.episode("2", runtime = 30))
         shows.episodesById["2"] = listOf(TestData.episode("3", runtime = 60))
 
-        val stats = (useCase() as PekResult.Success).data
+        val stats = (useCase(LoadFrom.Server) as PekResult.Success).data
 
         assertThat(stats.seriesCount).isEqualTo(2)
         assertThat(stats.episodeCount).isEqualTo(3)
         assertThat(stats.totalMinutes).isEqualTo(120)
         assertThat(stats.totalHours).isEqualTo(2)
-    }
-
-    @Test
-    fun `strips the tvmaze prefix before asking for episodes`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Success(listOf(TestData.show(id = "tvmaze_42")))
-        shows.episodesById["42"] = listOf(TestData.episode("1", runtime = 45))
-
-        val stats = (useCase() as PekResult.Success).data
-
-        // Would be 0 if the prefix leaked into the lookup key.
-        assertThat(stats.episodeCount).isEqualTo(1)
     }
 
     /**
@@ -67,23 +57,23 @@ class GetWatchStatsUseCaseTest {
      */
     @Test
     fun `falls back to 45 minutes only for episodes missing a runtime`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Success(listOf(TestData.show(id = "tvmaze_1")))
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1"))
         shows.episodesById["1"] = listOf(
             TestData.episode("1", runtime = 10),
             TestData.episode("2", runtime = null),
         )
 
-        val stats = (useCase() as PekResult.Success).data
+        val stats = (useCase(LoadFrom.Server) as PekResult.Success).data
 
         assertThat(stats.totalMinutes).isEqualTo(55)
     }
 
     @Test
     fun `a failure fetching episodes does not sink the whole calculation`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Success(listOf(TestData.show(id = "tvmaze_1")))
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1"))
         shows.episodesResult = PekResult.Failure(DataError.Network)
 
-        val stats = (useCase() as PekResult.Success).data
+        val stats = (useCase(LoadFrom.Server) as PekResult.Success).data
 
         assertThat(stats.seriesCount).isEqualTo(1)
         assertThat(stats.episodeCount).isEqualTo(0)
@@ -91,8 +81,40 @@ class GetWatchStatsUseCaseTest {
 
     @Test
     fun `propagates a failure to load subscriptions`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Failure(DataError.Unauthenticated)
+        subscriptions.subscribedIdsResult = PekResult.Failure(DataError.Unauthenticated)
 
-        assertThat(useCase()).isEqualTo(PekResult.Failure(DataError.Unauthenticated))
+        assertThat(useCase(LoadFrom.Server)).isEqualTo(PekResult.Failure(DataError.Unauthenticated))
+    }
+
+    @Test
+    fun `saved stats are counted without asking the server`() = runTest {
+        subscriptions.savedIdsResult = PekResult.Success(setOf("1"))
+        subscriptions.beforeSubscribedIds = { throw AssertionError("asked the server") }
+        shows.savedEpisodesById["1"] = listOf(TestData.episode("1", runtime = 60))
+        shows.episodesById["1"] = listOf(TestData.episode("1", runtime = 60), TestData.episode("2", runtime = 60))
+
+        assertThat(useCase(LoadFrom.Saved))
+            .isEqualTo(PekResult.Success(WatchStats(seriesCount = 1, episodeCount = 1, totalMinutes = 60)))
+    }
+
+    /** A total without one of the shows would jump up a moment later. */
+    @Test
+    fun `there are no saved stats if one show has nothing saved`() = runTest {
+        subscriptions.savedIdsResult = PekResult.Success(setOf("1", "2"))
+        shows.savedEpisodesById["1"] = listOf(TestData.episode("1", runtime = 60))
+
+        assertThat(useCase(LoadFrom.Saved)).isEqualTo(PekResult.Failure(DataError.Server))
+    }
+
+    /** Firestore answers with its own copy offline, so the ids load while every episode list fails. */
+    @Test
+    fun `saved episodes are counted for a show the server cannot answer for`() = runTest {
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1"))
+        shows.episodesResult = PekResult.Failure(DataError.Network)
+        shows.savedEpisodesById["1"] = listOf(TestData.episode("1", runtime = 60))
+
+        val stats = (useCase(LoadFrom.Server) as PekResult.Success).data
+
+        assertThat(stats.episodeCount).isEqualTo(1)
     }
 }

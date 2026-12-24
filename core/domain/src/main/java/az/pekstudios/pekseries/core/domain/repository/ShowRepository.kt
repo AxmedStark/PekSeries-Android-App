@@ -20,7 +20,11 @@ interface ShowRepository {
 
     suspend fun getShowDetails(tmdbId: String): PekResult<ShowDetails>
 
-    suspend fun getEpisodes(tvMazeId: String): PekResult<List<Episode>>
+    /**
+     * Reuses an earlier answer for as long as the server allows. With [savedOnly] the
+     * server is never asked: any earlier answer is used, and it fails if there is none.
+     */
+    suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean = false): PekResult<List<Episode>>
 
     /**
      * TMDB and TVMaze use different ids, and only TVMaze exposes an episode

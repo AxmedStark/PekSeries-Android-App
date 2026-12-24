@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.getOrDefault
+import az.pekstudios.pekseries.core.domain.getOrNull
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
 import az.pekstudios.pekseries.core.domain.usecase.GetWatchStatsUseCase
 import az.pekstudios.pekseries.core.model.UserProfile
@@ -49,15 +52,26 @@ class ProfileViewModel @Inject constructor(
         loadStats()
     }
 
+    /** Shows the saved stats while the new ones load. They stay if the server fails. */
     fun loadStats() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingStats = true) }
+            val savedStats = launch { showSavedStats() }
 
-            // Stats are a secondary detail here, so a failure shows zeroes
-            // rather than taking over the whole screen with an error.
-            val stats = (getWatchStats() as? PekResult.Success)?.data ?: WatchStats.EMPTY
-            _uiState.update { it.copy(stats = stats, isLoadingStats = false) }
+            // Stats are a secondary detail here, so a failure shows the saved ones or
+            // zeroes rather than taking over the whole screen with an error.
+            val stats = getWatchStats(LoadFrom.Server)
+            if (stats is PekResult.Success) savedStats.cancel() else savedStats.join()
+            _uiState.update { it.copy(stats = stats.getOrDefault(it.stats), isLoadingStats = false) }
         }
+    }
+
+    private suspend fun showSavedStats() {
+        val saved = getWatchStats(LoadFrom.Saved).getOrNull() ?: return
+        // Firestore also answers with an empty list when it has nothing saved.
+        if (saved.seriesCount == 0) return
+
+        _uiState.update { it.copy(stats = saved, isLoadingStats = false) }
     }
 
     fun startEditingProfile() = _uiState.update { it.copy(isEditingProfile = true) }

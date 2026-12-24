@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.31] - 2026-12-24
+### Changed
+- **Saved Statistics First:** Profile shows the saved statistics at once and updates them if the server has newer ones. It no longer asks the server for every subscribed show just to count them.
+
+### Fixed
+- **Zeros Without Internet:** Profile keeps the saved statistics instead of showing 0 series and 0 episodes.
+- **Year Filter:** The list of years on Home always starts with the current year, so 2027 will not be missing.
+
 ## [1.11.30] - 2026-12-24
 ### Changed
 - **Less Redrawing:** Show cards stay as they are when the server sends the same shows again, and the Watchlist placeholders no longer rebuild on every frame of their animation. Screens stop following updates while the app is in the background.

@@ -2,11 +2,11 @@ package az.pekstudios.pekseries.core.domain.usecase
 
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.getOrDefault
-import az.pekstudios.pekseries.core.domain.map
+import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
-import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
+import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.WatchStats
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -26,30 +26,39 @@ class GetWatchStatsUseCase @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository,
     private val showRepository: ShowRepository,
 ) {
-    suspend operator fun invoke(): PekResult<WatchStats> =
-        subscriptionRepository.getSubscribedShows(LoadFrom.Server).map { shows ->
-            if (shows.isEmpty()) return@map WatchStats.EMPTY
-
-            val perShow = coroutineScope {
-                shows.map { show ->
-                    async {
-                        val episodes = showRepository
-                            .getEpisodes(show.id.removePrefix(TVMAZE_ID_PREFIX))
-                            .getOrDefault(emptyList())
-
-                        // Fall back to 45 minutes only when the API omits a
-                        // runtime, rather than for every episode.
-                        episodes.size to episodes.sumOf { it.runtime ?: DEFAULT_RUNTIME_MINUTES }
-                    }
-                }.awaitAll()
-            }
-
-            WatchStats(
-                seriesCount = shows.size,
-                episodeCount = perShow.sumOf { it.first },
-                totalMinutes = perShow.sumOf { it.second },
-            )
+    /** Saved stats are all or nothing: they fail if the episodes of one show are not on the phone. */
+    suspend operator fun invoke(from: LoadFrom): PekResult<WatchStats> =
+        when (val ids = subscriptionRepository.getSubscribedIds(from)) {
+            is PekResult.Success -> countEpisodes(ids.data, from)
+            is PekResult.Failure -> ids
         }
+
+    private suspend fun countEpisodes(ids: Set<String>, from: LoadFrom): PekResult<WatchStats> {
+        val perShow = coroutineScope {
+            ids.map { id -> async { episodesOf(id, from) } }.awaitAll()
+        }
+        val episodes = perShow.flatMap { it.getOrDefault(emptyList()) }
+
+        return perShow.filterIsInstance<PekResult.Failure>().firstOrNull() ?: PekResult.Success(
+            WatchStats(
+                seriesCount = ids.size,
+                episodeCount = episodes.size,
+                // Fall back to 45 minutes only when the API omits a
+                // runtime, rather than for every episode.
+                totalMinutes = episodes.sumOf { it.runtime ?: DEFAULT_RUNTIME_MINUTES },
+            ),
+        )
+    }
+
+    private suspend fun episodesOf(id: String, from: LoadFrom): PekResult<List<Episode>> = when (from) {
+        LoadFrom.Saved -> showRepository.getEpisodes(id, savedOnly = true)
+
+        LoadFrom.Server -> {
+            val episodes = showRepository.getEpisodes(id).getOrNull()
+                ?: showRepository.getEpisodes(id, savedOnly = true).getOrDefault(emptyList())
+            PekResult.Success(episodes)
+        }
+    }
 
     private companion object {
         const val DEFAULT_RUNTIME_MINUTES = 45

@@ -9,6 +9,7 @@ import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +27,7 @@ class ProfileViewModelTest {
 
     @Test
     fun `loads watch stats on construction`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Success(listOf(TestData.show(id = "tvmaze_1")))
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1"))
         shows.episodesById["1"] = listOf(TestData.episode("1", runtime = 60))
 
         val state = viewModel().uiState.value
@@ -39,12 +40,45 @@ class ProfileViewModelTest {
     /** Stats are secondary here, so a failure must not blank the profile. */
     @Test
     fun `a stats failure degrades to zeroes without an error state`() = runTest {
-        subscriptions.subscribedShowsResult = PekResult.Failure(DataError.Network)
+        subscriptions.subscribedIdsResult = PekResult.Failure(DataError.Network)
 
         val state = viewModel().uiState.value
 
         assertThat(state.stats.seriesCount).isEqualTo(0)
         assertThat(state.isLoadingStats).isFalse()
+    }
+
+    @Test
+    fun `saved stats are shown until the server answers`() = runTest {
+        givenSavedStats()
+        val server = CompletableDeferred<Unit>()
+        subscriptions.beforeSubscribedIds = { server.await() }
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1", "2"))
+
+        val vm = viewModel()
+
+        assertThat(vm.uiState.value.stats.seriesCount).isEqualTo(1)
+        assertThat(vm.uiState.value.isLoadingStats).isFalse()
+
+        server.complete(Unit)
+
+        assertThat(vm.uiState.value.stats.seriesCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `saved stats stay when the server fails`() = runTest {
+        givenSavedStats()
+        subscriptions.subscribedIdsResult = PekResult.Failure(DataError.Network)
+
+        val state = viewModel().uiState.value
+
+        assertThat(state.stats.seriesCount).isEqualTo(1)
+        assertThat(state.stats.totalHours).isEqualTo(1)
+    }
+
+    private fun givenSavedStats() {
+        subscriptions.savedIdsResult = PekResult.Success(setOf("1"))
+        shows.savedEpisodesById["1"] = listOf(TestData.episode("1", runtime = 60))
     }
 
     @Test

@@ -9,6 +9,7 @@ import az.pekstudios.pekseries.core.network.remote.TmdbResponse
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
+import az.pekstudios.pekseries.core.testing.repository.TestData
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -92,6 +93,18 @@ class ShowRepositoryImplTest {
         val shows = (repository.getAiringToday(LoadFrom.Server) as PekResult.Success).data
 
         assertThat(shows.map { it.id }).containsExactly("1", "2").inOrder()
+    }
+
+    /** The normal request reuses an answer for as long as the server allows, so it has no rule. */
+    @Test
+    fun `only saved episodes are limited to what is on the phone`() = runTest {
+        coEvery { tvMazeApi.getShowEpisodes("1", null) } returns listOf(TestData.episode("new"))
+        coEvery { tvMazeApi.getShowEpisodes("1", CacheRule.SAVED_ONLY) } returns listOf(TestData.episode("saved"))
+
+        assertThat(repository.getEpisodes("1")).isEqualTo(PekResult.Success(listOf(TestData.episode("new"))))
+        assertThat(
+            repository.getEpisodes("1", savedOnly = true),
+        ).isEqualTo(PekResult.Success(listOf(TestData.episode("saved"))))
     }
 
     private fun givenPage(vararg ids: Int) {

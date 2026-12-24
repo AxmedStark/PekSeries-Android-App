@@ -12,6 +12,11 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var savedShowsResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
     var savedUpcomingResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
 
+    var savedIdsResult: PekResult<Set<String>> = PekResult.Failure(DataError.Server)
+
+    /** Runs before the server answers with the subscribed ids. */
+    var beforeSubscribedIds: suspend () -> Unit = {}
+
     /** Runs before the server answers with the subscribed shows. */
     var beforeSubscribedShows: suspend () -> Unit = {}
 
@@ -43,7 +48,11 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     override suspend fun getUpcomingEpisodes(from: LoadFrom) =
         if (from == LoadFrom.Saved) savedUpcomingResult else upcomingResult
 
-    override suspend fun getSubscribedIds() = subscribedIdsResult
+    override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>> {
+        if (from == LoadFrom.Saved) return savedIdsResult
+        beforeSubscribedIds()
+        return subscribedIdsResult
+    }
 
     override suspend fun isSubscribed(tvMazeId: String) = isSubscribedResult
 

@@ -216,6 +216,10 @@ show the saved list until the new one arrives. If the server cannot be reached,
 the saved list stays with a short note, and `NetworkMonitor` starts the update
 when the connection is back.
 
+The Profile statistics also start with saved data, but their update reuses an
+answer for as long as the server allows (an hour), because every episode list
+would be downloaded again on each visit otherwise.
+
 ## Testing
 
 `:core:testing` holds the fakes and `MainDispatcherRule`, so a module under test

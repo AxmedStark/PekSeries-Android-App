@@ -16,7 +16,7 @@ interface SubscriptionRepository {
     /** Subscribed shows that have an episode airing in the future, soonest first. */
     suspend fun getUpcomingEpisodes(from: LoadFrom): PekResult<List<Show>>
 
-    suspend fun getSubscribedIds(): PekResult<Set<String>>
+    suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>>
 
     suspend fun isSubscribed(tvMazeId: String): PekResult<Boolean>
 
