@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.10] - 2026-12-24
+### Security
+- **Firestore Rules In The Repo:** the rules lived only in the Firebase console. They are now in `firestore.rules`, so changes get reviewed. The rules themselves are the same: a signed-in user can read and write only their own data.
+
 ## [1.11.9] - 2026-12-24
 ### Security
 - **Messaging Service Closed To Other Apps:** `PekFirebaseMessagingService` was exported, so any app on the device could start it. It is now private to the app. Firebase starts it from inside the app, so push delivery does not change.

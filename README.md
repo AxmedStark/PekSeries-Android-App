@@ -162,6 +162,7 @@ covered; streaming is worldwide.
 cd functions && npm install
 npm test
 firebase deploy --only functions
+firebase deploy --only firestore:rules
 ```
 
 ## Testing
