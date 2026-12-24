@@ -10,12 +10,14 @@ import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.isSuccess
 import az.pekstudios.pekseries.core.domain.map
 import az.pekstudios.pekseries.core.domain.orNotFound
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
 import az.pekstudios.pekseries.core.network.BuildConfig
+import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
@@ -33,24 +35,29 @@ class ShowRepositoryImpl @Inject constructor(
 
     private val apiKey = BuildConfig.TMDB_API_KEY
 
-    override suspend fun getAiringToday(): PekResult<List<Show>> =
-        loadPage("getAiringToday", isNew = true) { tmdbApi.getAiringToday(apiKey).results }
+    override suspend fun getAiringToday(from: LoadFrom): PekResult<List<Show>> =
+        loadPage("getAiringToday", from, isNew = true) { tmdbApi.getAiringToday(apiKey, it).results }
 
-    override suspend fun getTrending(): PekResult<List<Show>> =
-        loadPage("getTrending") { tmdbApi.getTrending(apiKey).results }
+    override suspend fun getTrending(from: LoadFrom): PekResult<List<Show>> =
+        loadPage("getTrending", from) { tmdbApi.getTrending(apiKey, it).results }
 
-    override suspend fun getUpcomingPremieres(): PekResult<List<Show>> =
-        loadPage("getUpcomingPremieres") { tmdbApi.getOnTheAir(apiKey).results }
+    override suspend fun getUpcomingPremieres(from: LoadFrom): PekResult<List<Show>> =
+        loadPage("getUpcomingPremieres", from) { tmdbApi.getOnTheAir(apiKey, it).results }
 
-    override suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>> =
-        loadPage("discover") {
-            tmdbApi.discoverShows(
-                apiKey = apiKey,
-                genreIds = genreId,
-                year = year,
-                type = typeId,
-            ).results
-        }
+    override suspend fun discover(
+        genreId: String?,
+        year: String?,
+        typeId: String?,
+        from: LoadFrom,
+    ): PekResult<List<Show>> = loadPage("discover", from) { cacheRule ->
+        tmdbApi.discoverShows(
+            apiKey = apiKey,
+            cacheRule = cacheRule,
+            genreIds = genreId,
+            year = year,
+            type = typeId,
+        ).results
+    }
 
     override suspend fun search(query: String): PekResult<List<Show>> = runCatchingData("search") {
         val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
@@ -108,21 +115,29 @@ class ShowRepositoryImpl @Inject constructor(
      */
     private suspend fun loadPage(
         tag: String,
+        from: LoadFrom,
         isNew: Boolean = false,
-        request: suspend () -> List<TmdbShowDto>,
+        request: suspend (cacheRule: String) -> List<TmdbShowDto>,
     ): PekResult<List<Show>> = coroutineScope {
-        val subscribedIds = async { subscriptionRepository.getSubscribedTmdbIds().getOrDefault(emptySet()) }
+        val subscribedIds = async { subscriptionRepository.getSubscribedTmdbIds(from).getOrDefault(emptySet()) }
 
-        val page = runCatchingData(tag) { request() }
+        val page = runCatchingData(tag) { request(from.cacheRule()) }
         if (page is PekResult.Failure) subscribedIds.cancel()
 
         page.map { dtos ->
             val subscribed = subscribedIds.await()
-            dtos.take(PAGE_LIMIT).map { it.toShow(isNew = isNew, isSubscribed = it.id.toString() in subscribed) }
+            dtos.distinctBy { it.id }
+                .take(PAGE_LIMIT)
+                .map { it.toShow(isNew = isNew, isSubscribed = it.id.toString() in subscribed) }
         }
     }
 
     private companion object {
         const val PAGE_LIMIT = 15
     }
+}
+
+private fun LoadFrom.cacheRule() = when (this) {
+    LoadFrom.Saved -> CacheRule.SAVED_ONLY
+    LoadFrom.Server -> CacheRule.ASK_SERVER
 }

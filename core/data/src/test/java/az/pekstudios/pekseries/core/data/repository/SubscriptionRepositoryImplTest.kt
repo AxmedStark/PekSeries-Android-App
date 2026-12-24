@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries.core.data.repository
 
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.auth.FirebaseAuth
@@ -9,6 +10,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.messaging.FirebaseMessaging
 import io.mockk.every
 import io.mockk.mockk
@@ -46,8 +48,19 @@ class SubscriptionRepositoryImplTest {
     fun `subscriptions are split into those with and without a TMDB id`() = runTest {
         givenSaved("10" to "1000", "20" to null)
 
-        assertThat(repository.getSubscribedTmdbIds()).isEqualTo(PekResult.Success(setOf("1000")))
+        assertThat(repository.getSubscribedTmdbIds(LoadFrom.Server)).isEqualTo(PekResult.Success(setOf("1000")))
         assertThat(repository.getIdsWithoutTmdbId()).isEqualTo(PekResult.Success(setOf("20")))
+    }
+
+    /** Asking the server here would hold back the saved shows. */
+    @Test
+    fun `saved TMDB ids are read without asking the server`() = runTest {
+        givenSaved("10" to "1000")
+        val fromServer = subscriptions.get()
+        every { subscriptions.get(Source.CACHE) } returns fromServer
+        every { subscriptions.get() } throws AssertionError("asked the server")
+
+        assertThat(repository.getSubscribedTmdbIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf("1000")))
     }
 
     /** `set` would bring back a subscription removed while the id was looked up. */

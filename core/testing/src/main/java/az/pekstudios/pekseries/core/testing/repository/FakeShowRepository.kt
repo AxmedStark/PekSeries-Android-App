@@ -2,6 +2,7 @@ package az.pekstudios.pekseries.core.testing.repository
 
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
@@ -13,6 +14,12 @@ import az.pekstudios.pekseries.core.model.ShowDetails
  * without a stubbing DSL in every test.
  */
 class FakeShowRepository : ShowRepository {
+
+    /** Answers every [LoadFrom.Saved] list request. By default nothing is saved. */
+    var savedResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
+
+    /** Runs before a saved airing today list answers. */
+    var beforeSaved: suspend () -> Unit = {}
 
     var airingTodayResult: PekResult<List<Show>> = PekResult.Success(emptyList())
     var trendingResult: PekResult<List<Show>> = PekResult.Success(emptyList())
@@ -36,16 +43,27 @@ class FakeShowRepository : ShowRepository {
     var lastDiscoverArgs: Triple<String?, String?, String?>? = null
     val searchQueries = mutableListOf<String>()
 
-    override suspend fun getAiringToday(): PekResult<List<Show>> {
+    override suspend fun getAiringToday(from: LoadFrom): PekResult<List<Show>> {
+        if (from == LoadFrom.Saved) {
+            beforeSaved()
+            return savedResult
+        }
         beforeAiringToday()
         return airingTodayResult
     }
 
-    override suspend fun getTrending() = trendingResult
+    override suspend fun getTrending(from: LoadFrom) = if (from == LoadFrom.Saved) savedResult else trendingResult
 
-    override suspend fun getUpcomingPremieres() = upcomingResult
+    override suspend fun getUpcomingPremieres(from: LoadFrom) =
+        if (from == LoadFrom.Saved) savedResult else upcomingResult
 
-    override suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>> {
+    override suspend fun discover(
+        genreId: String?,
+        year: String?,
+        typeId: String?,
+        from: LoadFrom,
+    ): PekResult<List<Show>> {
+        if (from == LoadFrom.Saved) return savedResult
         lastDiscoverArgs = Triple(genreId, year, typeId)
         return discoverResult
     }

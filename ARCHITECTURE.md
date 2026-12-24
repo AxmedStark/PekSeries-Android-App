@@ -207,6 +207,15 @@ Home lists do not need it: a subscription stores both ids, in
 subscribed shows by their TMDB id. `TmdbIdBackfill` adds the field to
 subscriptions that were saved without it, on app start and after sign-in.
 
+## Saved data and being offline
+
+Every answer is kept in the HTTP cache, so there is no second copy to keep in
+step. `LoadFrom` tells a repository call which one is wanted: `Saved` reads only
+the phone, `Server` always asks. Home starts both at once and shows the saved
+list until the new one arrives. If the server cannot be reached, the saved list
+stays with a short note, and `NetworkMonitor` starts the update when the
+connection is back.
+
 ## Testing
 
 `:core:testing` holds the fakes and `MainDispatcherRule`, so a module under test

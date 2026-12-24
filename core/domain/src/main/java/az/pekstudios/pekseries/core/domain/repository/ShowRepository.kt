@@ -8,13 +8,13 @@ import az.pekstudios.pekseries.core.model.ShowDetails
 /** Read-only catalogue data, sourced from TMDB and TVMaze. */
 interface ShowRepository {
 
-    suspend fun getAiringToday(): PekResult<List<Show>>
+    suspend fun getAiringToday(from: LoadFrom): PekResult<List<Show>>
 
-    suspend fun getTrending(): PekResult<List<Show>>
+    suspend fun getTrending(from: LoadFrom): PekResult<List<Show>>
 
-    suspend fun getUpcomingPremieres(): PekResult<List<Show>>
+    suspend fun getUpcomingPremieres(from: LoadFrom): PekResult<List<Show>>
 
-    suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>>
+    suspend fun discover(genreId: String?, year: String?, typeId: String?, from: LoadFrom): PekResult<List<Show>>
 
     suspend fun search(query: String): PekResult<List<Show>>
 

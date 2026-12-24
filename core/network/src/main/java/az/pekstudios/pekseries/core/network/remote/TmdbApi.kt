@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries.core.network.remote
 
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -9,29 +10,31 @@ interface TmdbApi {
     @GET("tv/airing_today")
     suspend fun getAiringToday(
         @Query("api_key") apiKey: String,
+        @Header("Cache-Control") cacheRule: String,
         @Query("language") language: String = "en-US",
     ): TmdbResponse
 
     @GET("trending/tv/day")
     suspend fun getTrending(
         @Query("api_key") apiKey: String,
+        @Header("Cache-Control") cacheRule: String,
         @Query("language") language: String = "en-US",
     ): TmdbResponse
 
     @GET("tv/on_the_air")
     suspend fun getOnTheAir(
         @Query("api_key") apiKey: String,
+        @Header("Cache-Control") cacheRule: String,
         @Query("language") language: String = "en-US",
     ): TmdbResponse
 
-    @GET("discover/tv")
+    @GET("discover/tv?language=en-US&sort_by=popularity.desc")
     suspend fun discoverShows(
         @Query("api_key") apiKey: String,
-        @Query("language") language: String = "en-US",
+        @Header("Cache-Control") cacheRule: String,
         @Query("with_genres") genreIds: String? = null,
         @Query("first_air_date_year") year: String? = null,
         @Query("with_type") type: String? = null,
-        @Query("sort_by") sortBy: String = "popularity.desc",
     ): TmdbResponse
 
     @GET("search/tv")

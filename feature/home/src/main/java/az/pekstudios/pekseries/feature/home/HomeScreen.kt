@@ -79,10 +79,11 @@ fun HomeScreen(
     var showBottomSheet by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val isAnyFilterApplied = selectedGenre != "Genre" || selectedType != "Type" || selectedYear != "Year"
-    val isRefreshing = uiState is HomeUiState.Loading
+    val shown = uiState as? HomeUiState.Success
+    val isOnline by viewModel.isOnline.collectAsState()
 
     // Ends the "time to full display" that :benchmark and Play Console measure.
-    ReportDrawnWhen { !isRefreshing }
+    ReportDrawnWhen { uiState !is HomeUiState.Loading }
 
     if (showBottomSheet) {
         ModalBottomSheet(
@@ -124,7 +125,7 @@ fun HomeScreen(
     }
 
     PullToRefreshBox(
-        isRefreshing = isRefreshing,
+        isRefreshing = uiState is HomeUiState.Loading || shown?.isRefreshing == true,
         onRefresh = viewModel::retry,
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -190,6 +191,13 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Results", color = Primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    if (shown?.updateFailed == true) {
+                        Text(
+                            text = if (isOnline) "Couldn't update" else "No internet",
+                            color = TextSecondary,
+                            fontSize = 14.sp,
+                        )
+                    }
                     IconButton(onClick = { showBottomSheet = true }) {
                         Icon(Icons.Default.FilterList, null, tint = if (isAnyFilterApplied) PekYellow else Primary)
                     }
@@ -200,7 +208,8 @@ fun HomeScreen(
             // failed load rendered a blank screen with no way to retry.
             when (val state = uiState) {
                 is HomeUiState.Success ->
-                    items(state.shows) {
+                    // Keys keep the scroll position when the new list replaces the saved one.
+                    items(state.shows, key = { it.id }) {
                         HomeShowCard(it) { onNavigateToDetail(it.id) }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
