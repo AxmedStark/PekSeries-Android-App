@@ -71,51 +71,26 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # Verify required secrets up front so CI fails loudly instead of silently
-      # compiling an empty TMDB_API_KEY into BuildConfig. Values are never printed.
-      #
-      # google-services.json is the exception - the Google Services plugin can
-      # only read a file - so it is materialised from a base64 secret and
-      # removed again once the build finishes.
-      - name: Verify required secrets and write google-services.json
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: |
-          set -euo pipefail
-          for secret in GOOGLE_SERVICES_JSON_BASE64 TMDB_API_KEY; do
-            if [ -z "${!secret}" ]; then
-              echo "::error::${secret} is not set. Add it under Settings > Secrets and variables > Actions."
-              exit 1
-            fi
-          done
-          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 --decode > app/google-services.json
-          if [ ! -s app/google-services.json ]; then
-            echo "::error::Decoded app/google-services.json is empty."
-            exit 1
-          fi
+      # PR builds only have to compile, pass tests and survive R8, so they get no
+      # secrets. That also lets Dependabot and fork PRs pass, which cannot read
+      # them. TMDB_API_KEY is simply empty here. release.yml uses the real values
+      # and fails if one is missing.
+      - name: Use the placeholder Firebase config
+        run: cp .github/ci/firebase-placeholder.json app/google-services.json
 
       - name: Assemble devDebug
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: ./gradlew assembleDevDebug
 
       - name: Unit tests
         id: unit_tests
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: ./gradlew test
 
       - name: Lint
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: ./gradlew lintDevDebug
 
       # Proves R8 has not broken Gson/Room reflection. The release variant went
       # unbuilt for months before 1.9.0 and did not even compile.
       - name: Assemble prodRelease (verifies R8)
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: ./gradlew assembleProdRelease
 
       - name: Publish test report
@@ -135,7 +110,3 @@ jobs:
             **/build/reports/
             **/build/test-results/
           retention-days: 7
-
-      - name: Remove google-services.json
-        if: always()
-        run: rm -f app/google-services.json
