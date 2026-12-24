@@ -1,9 +1,5 @@
 package az.pekstudios.pekseries.core.network.remote
 
-import az.pekstudios.pekseries.core.model.Episode
-import az.pekstudios.pekseries.core.model.SearchResponseItem
-import az.pekstudios.pekseries.core.model.TvMazeEpisodeDto
-import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Path
@@ -33,7 +29,7 @@ interface TvMazeApi {
     suspend fun getShowEpisodes(
         @Path("id") showId: String,
         @Header("Cache-Control") cacheRule: String? = null,
-    ): List<Episode>
+    ): List<TvMazeShowEpisodeDto>
 
     @GET("search/shows")
     suspend fun searchSeries(
@@ -47,3 +43,47 @@ interface TvMazeApi {
         @Header("Cache-Control") cacheRule: String? = null,
     ): TvMazeShowDto
 }
+
+data class SearchResponseItem(val score: Double? = null, val show: TvMazeShowDto)
+
+data class TvMazeShowDto(
+    val id: Int,
+    val name: String,
+    val image: TvMazeImageDto?,
+    val summary: String? = null,
+    val genres: List<String>? = null,
+    val rating: TvMazeRatingDto? = null,
+    val premiered: String? = null,
+    val weight: Int? = 0,
+    val type: String? = null,
+    val externals: TvMazeExternalsDto? = null,
+)
+
+data class TvMazeRatingDto(val average: Double?)
+
+data class TvMazeImageDto(val medium: String?, val original: String?)
+
+data class TvMazeExternalsDto(val imdb: String?, val thetvdb: Int?)
+
+data class TvMazeEpisodeDto(
+    val id: Int,
+    val name: String,
+    val season: Int,
+    val number: Int,
+    val airdate: String?,
+    val airtime: String?,
+    val airstamp: String?,
+    val runtime: Int? = null,
+    val show: TvMazeShowDto,
+)
+
+/** An episode in the list of one show. Unlike [TvMazeEpisodeDto] it does not repeat the show. */
+data class TvMazeShowEpisodeDto(
+    val id: Int,
+    val name: String,
+    val season: Int,
+    val number: Int,
+    val airdate: String?,
+    val airstamp: String?,
+    val runtime: Int?,
+)

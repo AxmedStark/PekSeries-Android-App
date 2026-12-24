@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries.core.data.repository
 
 import az.pekstudios.pekseries.core.data.mapper.showId
+import az.pekstudios.pekseries.core.data.mapper.toEpisode
 import az.pekstudios.pekseries.core.data.mapper.toShow
 import az.pekstudios.pekseries.core.data.mapper.toShowDetails
 import az.pekstudios.pekseries.core.data.runCatchingData
@@ -74,7 +75,7 @@ class ShowRepositoryImpl @Inject constructor(
 
     override suspend fun getEpisodes(tvMazeId: TvMazeId, savedOnly: Boolean): PekResult<List<Episode>> =
         runCatchingData("getEpisodes") {
-            tvMazeApi.getShowEpisodes(tvMazeId.value, savedOnlyRule(savedOnly)).reversed()
+            tvMazeApi.getShowEpisodes(tvMazeId.value, savedOnlyRule(savedOnly)).map { it.toEpisode() }.reversed()
         }
 
     /**

@@ -1,10 +1,12 @@
 package az.pekstudios.pekseries.core.data.mapper
 
+import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.network.remote.TmdbExternalIdsDto
 import az.pekstudios.pekseries.core.network.remote.TmdbGenreDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
+import az.pekstudios.pekseries.core.network.remote.TvMazeShowEpisodeDto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -96,5 +98,30 @@ class ShowMappersTest {
         assertThat(details.genres).containsExactly("Drama", "Mystery").inOrder()
         assertThat(details.imdbId).isEqualTo("tt5753856")
         assertThat(details.tvdbId).isEqualTo(70523)
+    }
+
+    @Test
+    fun `a TVMaze episode maps onto the domain model`() {
+        val dto = TvMazeShowEpisodeDto(
+            id = 12192,
+            name = "Pilot",
+            season = 1,
+            number = 2,
+            airdate = "2008-01-20",
+            airstamp = "2008-01-21T03:00:00+00:00",
+            runtime = 60,
+        )
+
+        assertThat(dto.toEpisode()).isEqualTo(
+            Episode(
+                id = "12192",
+                name = "Pilot",
+                season = 1,
+                number = 2,
+                airdate = "2008-01-20",
+                airstamp = "2008-01-21T03:00:00+00:00",
+                runtime = 60,
+            ),
+        )
     }
 }
