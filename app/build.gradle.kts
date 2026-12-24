@@ -1,13 +1,29 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+
 plugins {
     alias(libs.plugins.pekseries.android.application)
     alias(libs.plugins.pekseries.android.application.compose)
     alias(libs.plugins.pekseries.android.hilt)
     alias(libs.plugins.pekseries.android.firebase)
     alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 android {
     namespace = "az.pekstudios.pekseries"
+
+    buildTypes {
+        release {
+            // Only release.yml turns this on. Any other release build only checks
+            // R8, often with the placeholder Firebase config, and must not upload.
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = providers
+                    .gradleProperty("pekseries.uploadCrashMapping")
+                    .map(String::toBoolean)
+                    .getOrElse(false)
+            }
+        }
+    }
 }
 
 dependencies {
@@ -39,11 +55,13 @@ dependencies {
 
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
 
     implementation(libs.timber)
 
     testImplementation(libs.junit)
+    testImplementation(libs.truth)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

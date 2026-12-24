@@ -109,7 +109,8 @@ jobs:
           PEKSERIES_KEYSTORE_PASSWORD: ${{ secrets.PEKSERIES_KEYSTORE_PASSWORD }}
           PEKSERIES_KEY_ALIAS: ${{ secrets.PEKSERIES_KEY_ALIAS }}
           PEKSERIES_KEY_PASSWORD: ${{ secrets.PEKSERIES_KEY_PASSWORD }}
-        run: ./gradlew bundleProdRelease
+        # Crashlytics needs its own copy of mapping.txt to show readable crashes.
+        run: ./gradlew bundleProdRelease -Ppekseries.uploadCrashMapping=true
 
       - name: Verify the bundle is actually signed
         run: |

@@ -86,6 +86,11 @@ suspend inline fun <T> runCatchingData(tag: String, crossinline block: suspend (
     throw cancellation
 } catch (throwable: Throwable) {
     val error = throwable.toDataError()
-    Timber.w(throwable, "%s failed: %s", tag, error)
+    if (error is DataError.Unknown) {
+        // Nobody planned for this one, so it is worth a crash report.
+        Timber.e(throwable, "%s failed", tag)
+    } else {
+        Timber.w(throwable, "%s failed: %s", tag, error)
+    }
     PekResult.Failure(error)
 }
