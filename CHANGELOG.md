@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.17] - 2026-12-24
+### Changed
+- **Compose And Navigation:** Compose is updated to 2026.09 and navigation to 2.10. Newer Compose versions need Android 37.1, so they wait.
+
 ## [1.11.16] - 2026-12-24
 ### Changed
 - **App Libraries And Build Tools:** Kotlin 2.4, Gradle 9.9, Android Gradle plugin 9.5, Hilt 2.61, Firebase 35, OkHttp 5 and smaller updates, now compiled against Android 37. Compose and navigation stay as they are until the screens are checked on a phone.
