@@ -18,7 +18,8 @@ interface SubscriptionRepository {
 
     suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>>
 
-    suspend fun isSubscribed(tvMazeId: String): PekResult<Boolean>
+    /** From [LoadFrom.Saved] it fails if the phone does not know the answer. */
+    suspend fun isSubscribed(tvMazeId: String, from: LoadFrom): PekResult<Boolean>
 
     /**
      * The TMDB ids of the subscribed shows. A subscription saved before the app

@@ -48,6 +48,7 @@ interface TmdbApi {
     suspend fun getShowDetails(
         @Path("series_id") showId: String,
         @Query("api_key") apiKey: String,
+        @Header("Cache-Control") cacheRule: String? = null,
         @Query("language") language: String = "en-US",
         @Query("append_to_response") append: String = "videos,external_ids",
     ): TmdbShowDetailDto
@@ -64,6 +65,7 @@ interface TmdbApi {
     suspend fun findByExternalId(
         @Path("external_id") externalId: String,
         @Query("api_key") apiKey: String,
+        @Header("Cache-Control") cacheRule: String? = null,
         @Query("external_source") externalSource: String = "imdb_id",
     ): TmdbFindResponse
 }

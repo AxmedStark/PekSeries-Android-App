@@ -13,6 +13,10 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var savedUpcomingResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
 
     var savedIdsResult: PekResult<Set<String>> = PekResult.Failure(DataError.Server)
+    var savedIsSubscribedResult: PekResult<Boolean> = PekResult.Failure(DataError.Network)
+
+    /** Runs before a toggle; suspend in it to simulate a slow response. */
+    var beforeToggle: suspend () -> Unit = {}
 
     /** Runs before the server answers with the subscribed ids. */
     var beforeSubscribedIds: suspend () -> Unit = {}
@@ -35,6 +39,7 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     /** TVMaze id to the TMDB id saved for it. */
     val savedTmdbIds = mutableMapOf<String, String>()
     var lastToggle: Pair<String, String>? = null
+    var toggleCount = 0
 
     var syncTopicsCallCount = 0
     val topicsEnabledCalls = mutableListOf<Boolean>()
@@ -54,7 +59,8 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         return subscribedIdsResult
     }
 
-    override suspend fun isSubscribed(tvMazeId: String) = isSubscribedResult
+    override suspend fun isSubscribed(tvMazeId: String, from: LoadFrom) =
+        if (from == LoadFrom.Saved) savedIsSubscribedResult else isSubscribedResult
 
     override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>> {
         beforeSubscribedTmdbIds()
@@ -70,6 +76,8 @@ class FakeSubscriptionRepository : SubscriptionRepository {
 
     override suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean> {
         lastToggle = tvMazeId to tmdbId
+        toggleCount++
+        beforeToggle()
         return toggleResult
     }
 

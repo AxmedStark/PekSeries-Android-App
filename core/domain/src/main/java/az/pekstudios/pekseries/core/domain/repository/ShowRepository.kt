@@ -5,7 +5,13 @@ import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
 
-/** Read-only catalogue data, sourced from TMDB and TVMaze. */
+/**
+ * Read-only catalogue data, sourced from TMDB and TVMaze.
+ *
+ * The calls with `savedOnly` reuse an earlier answer for as long as the server
+ * allows. With `savedOnly` the server is never asked: any earlier answer is
+ * used, however old, and the call fails if there is none.
+ */
 interface ShowRepository {
 
     suspend fun getAiringToday(from: LoadFrom): PekResult<List<Show>>
@@ -18,12 +24,8 @@ interface ShowRepository {
 
     suspend fun search(query: String): PekResult<List<Show>>
 
-    suspend fun getShowDetails(tmdbId: String): PekResult<ShowDetails>
+    suspend fun getShowDetails(tmdbId: String, savedOnly: Boolean = false): PekResult<ShowDetails>
 
-    /**
-     * Reuses an earlier answer for as long as the server allows. With [savedOnly] the
-     * server is never asked: any earlier answer is used, and it fails if there is none.
-     */
     suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean = false): PekResult<List<Episode>>
 
     /**
@@ -31,7 +33,7 @@ interface ShowRepository {
      * schedule, so a TMDB id has to be translated before episodes or
      * subscriptions are available.
      */
-    suspend fun findTvMazeId(details: ShowDetails): PekResult<String>
+    suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean = false): PekResult<String>
 
-    suspend fun findTmdbId(tvMazeId: String): PekResult<String>
+    suspend fun findTmdbId(tvMazeId: String, savedOnly: Boolean = false): PekResult<String>
 }

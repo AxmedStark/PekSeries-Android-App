@@ -216,9 +216,14 @@ show the saved list until the new one arrives. If the server cannot be reached,
 the saved list stays with a short note, and `NetworkMonitor` starts the update
 when the connection is back.
 
-The Profile statistics also start with saved data, but their update reuses an
-answer for as long as the server allows (an hour), because every episode list
-would be downloaded again on each visit otherwise.
+The Profile statistics and the show details also start with saved data, but their
+update reuses an answer for as long as the server allows (an hour for TVMaze),
+because every episode list would be downloaded again on each visit otherwise.
+Those calls take `savedOnly` instead of `LoadFrom`.
+
+The details are a chain of calls, each needing the answer before it, so the saved
+chain runs first and the server's chain after it. A tap on the subscribe button
+waits for the server's chain, because the saved answer on it may be out of date.
 
 ## Testing
 
