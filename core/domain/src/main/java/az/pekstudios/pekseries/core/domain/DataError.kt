@@ -34,14 +34,8 @@ sealed interface DataError {
      */
     sealed interface Auth : DataError {
 
-        /** Wrong password, or an account that does not exist. */
+        /** Google's proof of who the user is was refused, for example because it expired. */
         data object InvalidCredentials : Auth
-
-        data object InvalidEmail : Auth
-
-        data object EmailAlreadyInUse : Auth
-
-        data object WeakPassword : Auth
 
         data object UserDisabled : Auth
 

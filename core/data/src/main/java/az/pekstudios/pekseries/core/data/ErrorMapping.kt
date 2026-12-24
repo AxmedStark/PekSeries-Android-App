@@ -7,8 +7,6 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestoreException
 import retrofit2.HttpException
 import timber.log.Timber
@@ -26,20 +24,9 @@ fun Throwable.toDataError(): DataError = when (this) {
         else -> DataError.Unknown(this)
     }
 
-    is FirebaseAuthWeakPasswordException -> DataError.Auth.WeakPassword
-
-    is FirebaseAuthUserCollisionException -> DataError.Auth.EmailAlreadyInUse
-
     is FirebaseAuthRecentLoginRequiredException -> DataError.Auth.RequiresRecentLogin
 
-    // Firebase reports both a malformed address and a wrong password through
-    // this one type; the errorCode is the only way to tell them apart.
-    is FirebaseAuthInvalidCredentialsException ->
-        if (errorCode == "ERROR_INVALID_EMAIL") {
-            DataError.Auth.InvalidEmail
-        } else {
-            DataError.Auth.InvalidCredentials
-        }
+    is FirebaseAuthInvalidCredentialsException -> DataError.Auth.InvalidCredentials
 
     is FirebaseAuthInvalidUserException ->
         if (errorCode == "ERROR_USER_DISABLED") {
