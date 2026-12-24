@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.pekseries.android.application.compose)
     alias(libs.plugins.pekseries.android.hilt)
     alias(libs.plugins.pekseries.android.firebase)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
 }
@@ -53,8 +54,11 @@ dependencies {
     implementation(libs.firebase.messaging)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.core)
     implementation(libs.timber)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.robolectric)
     testImplementation(libs.truth)
 }

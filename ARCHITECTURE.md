@@ -196,6 +196,11 @@ matching intent-filter. `MainActivity` uses `launchMode="singleTop"` plus
 `onNewIntent`, so a tap while the app is running navigates rather than being
 dropped. A link tapped while signed out is held and honoured after login.
 
+**Screens have types, not text addresses.** The routes and the graph are in
+`PekSeriesNavigation.kt` in `:app`. Features know nothing about navigation: they
+get functions such as `onNavigateToDetail`. A link's id can be any text, because
+other apps and web pages can send one, and the typed route escapes it.
+
 Subscriptions are mirrored to FCM topics named `show_{tvMazeId}`. Topics are
 per-install, not per-account, so they are re-synced after every login and the
 profile toggle subscribes/unsubscribes them all.

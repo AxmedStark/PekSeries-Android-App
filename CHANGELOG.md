@@ -5,6 +5,13 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.40] - 2026-12-25
+### Changed
+- **Typed Screens:** Screens open through types instead of text addresses such as `"detail/{showId}"`, so a wrong name or a missing id does not compile.
+
+### Fixed
+- **Links:** A `pekseries://show/` link whose id contains `/`, `?` or `#` no longer crashes the app. A web page could open such a link.
+
 ## [1.11.39] - 2026-12-25
 ### Changed
 - **Module Dependencies:** Every module lists only what its own code uses. `:app` no longer lists the database, settings, network and model modules, and Profile no longer lists Firebase.
