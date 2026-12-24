@@ -43,7 +43,7 @@
 
         <service
             android:name="az.pekstudios.pekseries.core.work.PekFirebaseMessagingService"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>

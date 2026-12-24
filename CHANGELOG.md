@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.9] - 2026-12-24
+### Security
+- **Messaging Service Closed To Other Apps:** `PekFirebaseMessagingService` was exported, so any app on the device could start it. It is now private to the app. Firebase starts it from inside the app, so push delivery does not change.
+
 ## [1.11.8] - 2026-12-24
 ### Fixed
 - **Missed Pushes For Late US Shows:** the push job asked TVMaze for "today" only, so an episode airing just before midnight in New York was gone from the list by the next run. It now asks for every local date the hour can fall on.
