@@ -5,6 +5,7 @@ kotlin = "2.2.10"
 ksp = "2.3.9"
 hilt = "2.59.2"
 gms = "4.4.4"
+detekt = "1.23.8"
 
 # AndroidX
 activityCompose = "1.8.0"
@@ -129,6 +130,7 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 google-services = { id = "com.google.gms.google-services", version.ref = "gms" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 
 # Convention plugins provided by build-logic
 pekseries-android-application = { id = "pekseries.android.application" }

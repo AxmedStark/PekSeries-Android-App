@@ -7,4 +7,22 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.detekt)
+}
+
+// One task for the whole repo instead of the plugin in every module: detekt 1.x
+// predates AGP 9, and this way it never touches the Android plugin.
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(files("config/detekt/detekt.yml"))
+    // Findings from before detekt was added. Shrink it, do not add to it.
+    baseline = file("config/detekt/baseline.xml")
+    source.setFrom(
+        fileTree(rootDir) {
+            include("**/src/**/*.kt", "**/*.gradle.kts")
+            exclude("**/build/**", "**/.gradle/**", "functions/**")
+        },
+    )
+    basePath = rootDir.absolutePath
 }
