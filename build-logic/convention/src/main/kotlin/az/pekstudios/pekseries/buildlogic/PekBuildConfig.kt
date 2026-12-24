@@ -23,6 +23,9 @@ object PekBuildConfig {
     /** The release-like build type that `:benchmark` measures. */
     const val BENCHMARK_BUILD_TYPE = "benchmark"
 
+    /** Opt-in gradle property: builds [BENCHMARK_BUILD_TYPE] without R8, to record a baseline profile. */
+    const val KEEP_NAMES_PROPERTY = "pekseries.keepNames"
+
     /**
      * Opt-in gradle property. When true the `dev` flavor installs as
      * `az.pekstudios.pekseries.debug`, side by side with the Play Store build.

@@ -12,6 +12,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+internal const val APP_ID = "az.pekstudios.pekseries"
+
 /**
  * How long the app takes to open when it is not running yet.
  *
@@ -53,7 +55,6 @@ class StartupBenchmark {
     }
 
     private companion object {
-        const val APP_ID = "az.pekstudios.pekseries"
         const val LOADING_TIMEOUT_MS = 30_000L
     }
 }

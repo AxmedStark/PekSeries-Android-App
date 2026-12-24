@@ -70,7 +70,7 @@ graph TD
 | `:core:ui` | Theme plus shared Composables (`PekLoadingView`, `PekErrorView`, `PekEmptyView`). |
 | `:core:work` | FCM service and the deep-link contract. |
 | `:core:testing` | Fakes, test data and `MainDispatcherRule`, shared by every test. |
-| `:benchmark` | Measures the installed app from the outside. Ships nothing. |
+| `:benchmark` | Measures the installed app from the outside and records its baseline profile. Ships nothing. |
 | `:feature:*` | One screen each: Composable + ViewModel. Depends on `:core:domain`, never on `:core:data`. |
 
 ## The rules
