@@ -37,23 +37,19 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideTvMazeApi(okHttpClient: OkHttpClient): TvMazeApi {
-        return Retrofit.Builder()
-            .baseUrl(BuildConfig.TVMAZE_BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(TvMazeApi::class.java)
-    }
+    fun provideTvMazeApi(okHttpClient: OkHttpClient): TvMazeApi = Retrofit.Builder()
+        .baseUrl(BuildConfig.TVMAZE_BASE_URL)
+        .client(okHttpClient)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(TvMazeApi::class.java)
 
     @Provides
     @Singleton
-    fun provideTmdbApi(okHttpClient: OkHttpClient): TmdbApi {
-        return Retrofit.Builder()
-            .baseUrl(BuildConfig.TMDB_BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(TmdbApi::class.java)
-    }
+    fun provideTmdbApi(okHttpClient: OkHttpClient): TmdbApi = Retrofit.Builder()
+        .baseUrl(BuildConfig.TMDB_BASE_URL)
+        .client(okHttpClient)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(TmdbApi::class.java)
 }

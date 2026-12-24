@@ -32,7 +32,6 @@ fun DataError.toUserMessage(): String = when (this) {
     DataError.Unauthenticated -> "Please sign in again to continue."
     DataError.Server -> "The service is having trouble. Try again shortly."
     is DataError.Unknown -> "Something went wrong. Please try again."
-
     DataError.Auth.InvalidCredentials -> "That email or password is not right."
     DataError.Auth.InvalidEmail -> "That does not look like a valid email address."
     DataError.Auth.EmailAlreadyInUse -> "An account already exists for that email."
@@ -53,11 +52,7 @@ fun PekLoadingView(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PekErrorView(
-    error: DataError,
-    modifier: Modifier = Modifier,
-    onRetry: (() -> Unit)? = null,
-) {
+fun PekErrorView(error: DataError, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     Column(
         modifier = modifier.fillMaxWidth().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -82,10 +77,7 @@ fun PekErrorView(
 }
 
 @Composable
-fun PekEmptyView(
-    message: String,
-    modifier: Modifier = Modifier,
-) {
+fun PekEmptyView(message: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.fillMaxWidth().padding(32.dp),
         contentAlignment = Alignment.Center,

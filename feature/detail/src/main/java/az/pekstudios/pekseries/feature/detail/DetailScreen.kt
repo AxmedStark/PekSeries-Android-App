@@ -22,21 +22,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import coil.compose.AsyncImage
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.ui.theme.DarkBg
 import az.pekstudios.pekseries.core.ui.theme.Primary
+import coil.compose.AsyncImage
 import java.util.Locale
 import kotlin.collections.first
 import kotlin.collections.isNotEmpty
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DetailScreen(
-    showId: String,
-    onBackClick: () -> Unit,
-    viewModel: DetailViewModel = hiltViewModel()
-) {
+fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
     val episodes = uiState.episodes
     val isLoading = uiState.isLoading
@@ -63,14 +59,13 @@ fun DetailScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(DarkBg)) {
         Column(modifier = Modifier.fillMaxSize()) {
-
             LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 32.dp)) {
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = onBackClick,
-                                modifier = Modifier.offset(x = (-12).dp)
+                                modifier = Modifier.offset(x = (-12).dp),
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White)
                             }
@@ -82,7 +77,7 @@ fun DetailScreen(
                                 color = Color.White,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(bottom = 16.dp)
+                                modifier = Modifier.padding(bottom = 16.dp),
                             )
                         } else if (!isLoading) {
                             Text(
@@ -90,7 +85,7 @@ fun DetailScreen(
                                 color = Color.White,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(bottom = 16.dp)
+                                modifier = Modifier.padding(bottom = 16.dp),
                             )
                         }
 
@@ -99,25 +94,25 @@ fun DetailScreen(
                                 onClick = { viewModel.toggleSubscription() },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isSubscribed) Color.DarkGray else Primary,
-                                    contentColor = if (isSubscribed) Primary else DarkBg
+                                    contentColor = if (isSubscribed) Primary else DarkBg,
                                 ),
-                                modifier = Modifier.fillMaxWidth().height(50.dp)
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
                             ) {
                                 Text(
                                     text = if (isSubscribed) "Remove from Subscriptions" else "Add to Subscriptions",
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         } else {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color.DarkGray.copy(alpha = 0.5f))
+                                colors = CardDefaults.cardColors(containerColor = Color.DarkGray.copy(alpha = 0.5f)),
                             ) {
                                 Text(
                                     text = "Tracking and subscriptions are unavailable for this show.",
                                     color = Color.LightGray,
                                     modifier = Modifier.padding(16.dp),
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
                                 )
                             }
                         }
@@ -125,20 +120,22 @@ fun DetailScreen(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         if (showDetails != null) {
-                            val cleanSummary = showDetails!!.overview?.replace(Regex("<.*?>"), "") ?: "No description available."
-                            val rating = showDetails!!.rating?.let { String.format(Locale.US, "%.1f", it) + " ⭐" } ?: "No rating"
+                            val cleanSummary =
+                                showDetails!!.overview?.replace(Regex("<.*?>"), "") ?: "No description available."
+                            val rating =
+                                showDetails!!.rating?.let { String.format(Locale.US, "%.1f", it) + " ⭐" } ?: "No rating"
                             val genres = showDetails!!.genres.joinToString(", ")
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
+                                verticalAlignment = Alignment.Top,
                             ) {
                                 Text(
                                     text = genres,
                                     color = Primary,
                                     fontSize = 14.sp,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Text(
@@ -146,7 +143,7 @@ fun DetailScreen(
                                     color = Color.Yellow,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1
+                                    maxLines = 1,
                                 )
                             }
 
@@ -154,7 +151,7 @@ fun DetailScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Top
+                                verticalAlignment = Alignment.Top,
                             ) {
                                 Text(
                                     text = cleanSummary,
@@ -163,7 +160,7 @@ fun DetailScreen(
                                     lineHeight = 20.sp,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(end = 16.dp)
+                                        .padding(end = 16.dp),
                                 )
 
                                 AsyncImage(
@@ -174,7 +171,7 @@ fun DetailScreen(
                                         .height(160.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable { showFullScreenPoster = true },
-                                    contentScale = ContentScale.Crop
+                                    contentScale = ContentScale.Crop,
                                 )
                             }
                         } else if (isLoading) {
@@ -196,20 +193,35 @@ fun DetailScreen(
                             }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Episodes (${episodes.size})", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Episodes (${episodes.size})",
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                         Icon(
-                            imageVector = if (isEpisodesExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                            imageVector = if (isEpisodesExpanded) {
+                                Icons.Filled.KeyboardArrowUp
+                            } else {
+                                Icons.Filled.KeyboardArrowDown
+                            },
                             contentDescription = null,
-                            tint = Color.White
+                            tint = Color.White,
                         )
                     }
                 }
 
                 if (isEpisodesExpanded) {
                     if (episodes.isEmpty() && !isLoading) {
-                        item { Text("No episodes found", color = Color.Gray, modifier = Modifier.padding(16.dp)) }
+                        item {
+                            Text(
+                                "No episodes found",
+                                color = Color.Gray,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
                     } else {
                         items(visibleEpisodes) { episode ->
                             val isSelected = (selectedEpisode == episode)
@@ -220,13 +232,14 @@ fun DetailScreen(
                                     .clickable { selectedEpisode = episode }
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "S${episode.season.toString().padStart(2, '0')}E${episode.number.toString().padStart(2, '0')} • ${episode.name}",
+                                        text = "S${episode.season.toString().padStart(2, '0')}" +
+                                            "E${episode.number.toString().padStart(2, '0')} • ${episode.name}",
                                         color = if (isSelected) Primary else Color.White,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
                                     )
                                 }
                                 Text(text = episode.airdate ?: "TBA", color = Color.Gray, fontSize = 12.sp)
@@ -237,9 +250,13 @@ fun DetailScreen(
                             item {
                                 TextButton(
                                     onClick = { visibleEpisodesCount += 10 },
-                                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
                                 ) {
-                                    Text("Show more (${episodes.size - visibleEpisodesCount})", color = Primary, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Show more (${episodes.size - visibleEpisodesCount})",
+                                        color = Primary,
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 }
                             }
                         }
@@ -252,26 +269,26 @@ fun DetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black)
+                    .background(Color.Black),
             ) {
                 AsyncImage(
                     model = showDetails!!.posterUrl,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
+                    contentScale = ContentScale.Fit,
                 )
 
                 IconButton(
                     onClick = { showFullScreenPoster = false },
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(top = 32.dp, start = 8.dp)
+                        .padding(top = 32.dp, start = 8.dp),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(32.dp),
                     )
                 }
             }

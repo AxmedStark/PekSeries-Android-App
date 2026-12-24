@@ -42,11 +42,7 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getUpcomingPremieres() = upcomingResult
 
-    override suspend fun discover(
-        genreId: String?,
-        year: String?,
-        typeId: String?,
-    ): PekResult<List<Show>> {
+    override suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>> {
         lastDiscoverArgs = Triple(genreId, year, typeId)
         return discoverResult
     }

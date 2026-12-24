@@ -13,7 +13,7 @@ class AndroidRoomConventionPlugin : Plugin<Project> {
         extensions.configure<KspExtension> {
             // Exporting schemas makes migrations reviewable in the diff and is
             // what Room's migration tests read from.
-            arg("room.schemaLocation", "${projectDir}/schemas")
+            arg("room.schemaLocation", "$projectDir/schemas")
             arg("room.incremental", "true")
             arg("room.generateKotlin", "true")
         }

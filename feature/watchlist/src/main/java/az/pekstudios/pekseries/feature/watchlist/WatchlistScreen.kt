@@ -35,10 +35,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WatchListScreen(
-    onNavigateToDetail: (String) -> Unit = {},
-    viewModel: WatchlistViewModel = hiltViewModel()
-) {
+fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: WatchlistViewModel = hiltViewModel()) {
     val tabs = listOf("Upcoming", "Subscriptions")
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val coroutineScope = rememberCoroutineScope()
@@ -63,9 +60,9 @@ fun WatchListScreen(
             indicator = { tabPositions ->
                 TabRowDefaults.SecondaryIndicator(
                     modifier = Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
-                    color = Primary
+                    color = Primary,
                 )
-            }
+            },
         ) {
             tabs.forEachIndexed { index, title ->
                 Tab(
@@ -79,9 +76,9 @@ fun WatchListScreen(
                         Text(
                             text = title,
                             color = if (pagerState.currentPage == index) Primary else Color.Gray,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
-                    }
+                    },
                 )
             }
         }
@@ -89,17 +86,17 @@ fun WatchListScreen(
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { viewModel.loadData(isRefresh = true) },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         ) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             ) { page ->
                 if (isInitialLoading) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(6) { ShimmerWatchlistItem() }
                     }
@@ -113,7 +110,7 @@ fun WatchListScreen(
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(16.dp)
+                                    contentPadding = PaddingValues(16.dp),
                                 ) {
                                     items(todayEpisodes) { show ->
                                         WatchlistCard(show = show, onClick = { onNavigateToDetail(show.id) })
@@ -121,6 +118,7 @@ fun WatchListScreen(
                                 }
                             }
                         }
+
                         1 -> {
                             if (subscriptions.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -129,7 +127,7 @@ fun WatchListScreen(
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(16.dp)
+                                    contentPadding = PaddingValues(16.dp),
                                 ) {
                                     items(subscriptions) { show ->
                                         SubscriptionCard(show = show, onClick = { onNavigateToDetail(show.id) })
@@ -154,28 +152,27 @@ fun WatchlistCard(show: Show, onClick: () -> Unit) {
             .background(CardBg)
             .clickable { onClick() }
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier = Modifier.width(60.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = show.dateDisplay ?: "",
                 color = PekYellow,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 14.sp,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = show.time ?: "",
                 color = TextPrimary,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
-        Column(
-            modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(show.title, color = PekYellow, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text(show.episode ?: "", color = TextPrimary, fontSize = 14.sp)
         }
@@ -186,7 +183,7 @@ fun WatchlistCard(show: Show, onClick: () -> Unit) {
                 .size(width = 55.dp, height = 80.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color.DarkGray),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
         )
     }
 }
@@ -201,13 +198,13 @@ fun SubscriptionCard(show: Show, onClick: () -> Unit) {
             .background(CardBg)
             .clickable { onClick() }
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = show.getPosterUrl(),
             contentDescription = null,
             modifier = Modifier.size(60.dp, 80.dp).clip(RoundedCornerShape(8.dp)).background(Color.DarkGray),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -220,7 +217,7 @@ fun SubscriptionCard(show: Show, onClick: () -> Unit) {
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
             tint = Color(0xFF03DAC5),
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -233,13 +230,13 @@ fun ShimmerWatchlistItem() {
             .clip(RoundedCornerShape(12.dp))
             .background(CardBg)
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(60.dp, 80.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .shimmerEffect()
+                .shimmerEffect(),
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -259,19 +256,19 @@ fun Modifier.shimmerEffect(): Modifier = composed {
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
+            repeatMode = RepeatMode.Restart,
         ),
-        label = "shimmer"
+        label = "shimmer",
     )
     background(
         brush = Brush.linearGradient(
             colors = listOf(
                 Color.Gray.copy(alpha = 0.3f),
                 Color.LightGray.copy(alpha = 0.1f),
-                Color.Gray.copy(alpha = 0.3f)
+                Color.Gray.copy(alpha = 0.3f),
             ),
             start = Offset(10f, 10f),
-            end = Offset(translateAnim, translateAnim)
-        )
+            end = Offset(translateAnim, translateAnim),
+        ),
     )
 }

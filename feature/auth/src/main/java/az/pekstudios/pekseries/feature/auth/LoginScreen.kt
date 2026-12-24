@@ -10,8 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,7 +56,7 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
     }
 
     val googleSignInLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
+        contract = ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         try {
@@ -77,25 +77,25 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBg),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .padding(32.dp)
                 .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = "PekSeries",
                 color = Primary,
                 fontSize = 32.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (isRegisterMode) "Create Account" else "Welcome Back",
                 color = Color.White,
-                fontSize = 18.sp
+                fontSize = 18.sp,
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -118,9 +118,9 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                     unfocusedIndicatorColor = Color.Gray,
                     cursorColor = PekYellow,
                     focusedLabelColor = Primary,
-                    unfocusedLabelColor = Color.Gray
+                    unfocusedLabelColor = Color.Gray,
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -133,7 +133,11 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                 enabled = !uiState.isSubmitting,
                 isError = uiState.passwordError != null,
                 supportingText = uiState.passwordError?.let { { Text(it, color = PekYellow) } },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
@@ -154,9 +158,9 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                     unfocusedIndicatorColor = Color.Gray,
                     cursorColor = PekYellow,
                     focusedLabelColor = Primary,
-                    unfocusedLabelColor = Color.Gray
+                    unfocusedLabelColor = Color.Gray,
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
 
             if (!isRegisterMode) {
@@ -189,7 +193,7 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
             ) {
                 if (uiState.isSubmitting) {
                     CircularProgressIndicator(
@@ -202,7 +206,7 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                         text = if (isRegisterMode) "Sign Up" else "Log In",
                         color = Color.Black,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = 16.sp,
                     )
                 }
             }
@@ -214,7 +218,7 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                 Text(
                     text = "  OR  ",
                     color = Color.Gray,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
                 )
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Color.Gray)
             }
@@ -230,9 +234,9 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = Color.White,
-                    containerColor = Color.Transparent
+                    containerColor = Color.Transparent,
                 ),
-                border = BorderStroke(1.dp, Color.Gray)
+                border = BorderStroke(1.dp, Color.Gray),
             ) {
                 Text("Sign in with Google")
             }
@@ -242,7 +246,7 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
             TextButton(onClick = loginViewModel::toggleMode, enabled = !uiState.isSubmitting) {
                 Text(
                     text = if (isRegisterMode) "Already have an account? Log In" else "New here? Create Account",
-                    color = Color.Gray
+                    color = Color.Gray,
                 )
             }
         }

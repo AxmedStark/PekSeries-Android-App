@@ -49,34 +49,31 @@ class UserProfileRepositoryImpl @Inject constructor(
             )
         }
 
-    override suspend fun updateDisplayName(name: String?): PekResult<Unit> =
-        runCatchingData("updateDisplayName") {
-            preferences.setDisplayNameOverride(name)
+    override suspend fun updateDisplayName(name: String?): PekResult<Unit> = runCatchingData("updateDisplayName") {
+        preferences.setDisplayNameOverride(name)
 
-            // Best-effort mirror to Firebase so other devices and the auth
-            // console agree. The local override is the source of truth, so a
-            // failure here must not fail the edit.
-            runCatching {
-                auth.currentUser
-                    ?.updateProfile(userProfileChangeRequest { displayName = name })
-                    ?.await()
-            }.onFailure { Timber.w(it, "Could not mirror display name to Firebase") }
+        // Best-effort mirror to Firebase so other devices and the auth
+        // console agree. The local override is the source of truth, so a
+        // failure here must not fail the edit.
+        runCatching {
+            auth.currentUser
+                ?.updateProfile(userProfileChangeRequest { displayName = name })
+                ?.await()
+        }.onFailure { Timber.w(it, "Could not mirror display name to Firebase") }
 
-            Unit
-        }
+        Unit
+    }
 
-    override suspend fun updatePhotoUri(uri: String?): PekResult<Unit> =
-        runCatchingData("updatePhotoUri") {
-            preferences.setPhotoUriOverride(uri)
-            Unit
-        }
+    override suspend fun updatePhotoUri(uri: String?): PekResult<Unit> = runCatchingData("updatePhotoUri") {
+        preferences.setPhotoUriOverride(uri)
+        Unit
+    }
 
     /**
      * The toggle previously only wrote a SharedPreferences boolean that nothing
      * ever read, so turning notifications off changed nothing. Since delivery is
      * driven by FCM topics, the toggle has to subscribe/unsubscribe them.
-     */
-    /**
+     *
      * Writes the preference first, then reconciles FCM topics.
      *
      * The order matters for responsiveness: the switch renders from the

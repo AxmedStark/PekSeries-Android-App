@@ -62,8 +62,7 @@ class LoginViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    fun onEmailChange(value: String) =
-        _uiState.update { it.copy(email = value, emailError = null, error = null) }
+    fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, emailError = null, error = null) }
 
     fun onPasswordChange(value: String) =
         _uiState.update { it.copy(password = value, passwordError = null, error = null) }

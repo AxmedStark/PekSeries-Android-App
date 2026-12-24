@@ -22,21 +22,23 @@ private val DarkColorScheme = darkColorScheme(
     surface = PekCardBg,
     onPrimary = Color.White,
     onBackground = PekWhite,
-    onSurface = PekWhite
+    onSurface = PekWhite,
 )
 
 @Composable
 fun PekSeriesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+
         darkTheme -> DarkColorScheme
+
         else -> DarkColorScheme
     }
 
@@ -52,6 +54,6 @@ fun PekSeriesTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        content = content
+        content = content,
     )
 }

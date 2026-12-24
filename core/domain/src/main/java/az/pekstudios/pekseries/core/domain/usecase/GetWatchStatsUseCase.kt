@@ -25,30 +25,29 @@ class GetWatchStatsUseCase @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository,
     private val showRepository: ShowRepository,
 ) {
-    suspend operator fun invoke(): PekResult<WatchStats> =
-        subscriptionRepository.getSubscribedShows().map { shows ->
-            if (shows.isEmpty()) return@map WatchStats.EMPTY
+    suspend operator fun invoke(): PekResult<WatchStats> = subscriptionRepository.getSubscribedShows().map { shows ->
+        if (shows.isEmpty()) return@map WatchStats.EMPTY
 
-            val perShow = coroutineScope {
-                shows.map { show ->
-                    async {
-                        val episodes = showRepository
-                            .getEpisodes(show.id.removePrefix(TVMAZE_ID_PREFIX))
-                            .getOrDefault(emptyList())
+        val perShow = coroutineScope {
+            shows.map { show ->
+                async {
+                    val episodes = showRepository
+                        .getEpisodes(show.id.removePrefix(TVMAZE_ID_PREFIX))
+                        .getOrDefault(emptyList())
 
-                        // Fall back to 45 minutes only when the API omits a
-                        // runtime, rather than for every episode.
-                        episodes.size to episodes.sumOf { it.runtime ?: DEFAULT_RUNTIME_MINUTES }
-                    }
-                }.awaitAll()
-            }
-
-            WatchStats(
-                seriesCount = shows.size,
-                episodeCount = perShow.sumOf { it.first },
-                totalMinutes = perShow.sumOf { it.second },
-            )
+                    // Fall back to 45 minutes only when the API omits a
+                    // runtime, rather than for every episode.
+                    episodes.size to episodes.sumOf { it.runtime ?: DEFAULT_RUNTIME_MINUTES }
+                }
+            }.awaitAll()
         }
+
+        WatchStats(
+            seriesCount = shows.size,
+            episodeCount = perShow.sumOf { it.first },
+            totalMinutes = perShow.sumOf { it.second },
+        )
+    }
 
     private companion object {
         const val DEFAULT_RUNTIME_MINUTES = 45

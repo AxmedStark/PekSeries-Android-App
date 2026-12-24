@@ -41,14 +41,13 @@ class FcmTopicSynchronizerTest {
     )
 
     @Test
-    fun `reconcile re-subscribes every topic for a signed-in user`() =
-        runTest(UnconfinedTestDispatcher()) {
-            auth.setSignedIn(true)
+    fun `reconcile re-subscribes every topic for a signed-in user`() = runTest(UnconfinedTestDispatcher()) {
+        auth.setSignedIn(true)
 
-            synchronizer(backgroundScope).reconcile()
+        synchronizer(backgroundScope).reconcile()
 
-            assertThat(subscriptions.topicsEnabledCalls).containsExactly(true)
-        }
+        assertThat(subscriptions.topicsEnabledCalls).containsExactly(true)
+    }
 
     @Test
     fun `reconcile does nothing while signed out`() = runTest(UnconfinedTestDispatcher()) {
@@ -72,17 +71,16 @@ class FcmTopicSynchronizerTest {
     }
 
     @Test
-    fun `a reconcile failure is reported rather than thrown`() =
-        runTest(UnconfinedTestDispatcher()) {
-            auth.setSignedIn(true)
-            subscriptions.topicsResult = PekResult.Failure(DataError.Network)
+    fun `a reconcile failure is reported rather than thrown`() = runTest(UnconfinedTestDispatcher()) {
+        auth.setSignedIn(true)
+        subscriptions.topicsResult = PekResult.Failure(DataError.Network)
 
-            // Must not blow up the caller: this runs from Application.onCreate
-            // and a Service callback.
-            synchronizer(backgroundScope).reconcile()
+        // Must not blow up the caller: this runs from Application.onCreate
+        // and a Service callback.
+        synchronizer(backgroundScope).reconcile()
 
-            assertThat(subscriptions.topicsEnabledCalls).hasSize(1)
-        }
+        assertThat(subscriptions.topicsEnabledCalls).hasSize(1)
+    }
 
     /**
      * The core fix: becoming signed in triggers reconciliation on its own, so a
@@ -90,18 +88,17 @@ class FcmTopicSynchronizerTest {
      * to happen to succeed.
      */
     @Test
-    fun `start reconciles as soon as the user is signed in`() =
-        runTest(UnconfinedTestDispatcher()) {
-            auth.setSignedIn(false)
-            val sync = synchronizer(backgroundScope)
+    fun `start reconciles as soon as the user is signed in`() = runTest(UnconfinedTestDispatcher()) {
+        auth.setSignedIn(false)
+        val sync = synchronizer(backgroundScope)
 
-            sync.start()
-            assertThat(subscriptions.topicsEnabledCalls).isEmpty()
+        sync.start()
+        assertThat(subscriptions.topicsEnabledCalls).isEmpty()
 
-            auth.setSignedIn(true)
+        auth.setSignedIn(true)
 
-            assertThat(subscriptions.topicsEnabledCalls).containsExactly(true)
-        }
+        assertThat(subscriptions.topicsEnabledCalls).containsExactly(true)
+    }
 
     @Test
     fun `start is idempotent`() = runTest(UnconfinedTestDispatcher()) {

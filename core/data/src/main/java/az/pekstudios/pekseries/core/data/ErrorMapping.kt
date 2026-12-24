@@ -27,20 +27,29 @@ fun Throwable.toDataError(): DataError = when (this) {
     }
 
     is FirebaseAuthWeakPasswordException -> DataError.Auth.WeakPassword
+
     is FirebaseAuthUserCollisionException -> DataError.Auth.EmailAlreadyInUse
+
     is FirebaseAuthRecentLoginRequiredException -> DataError.Auth.RequiresRecentLogin
 
     // Firebase reports both a malformed address and a wrong password through
     // this one type; the errorCode is the only way to tell them apart.
     is FirebaseAuthInvalidCredentialsException ->
-        if (errorCode == "ERROR_INVALID_EMAIL") DataError.Auth.InvalidEmail
-        else DataError.Auth.InvalidCredentials
+        if (errorCode == "ERROR_INVALID_EMAIL") {
+            DataError.Auth.InvalidEmail
+        } else {
+            DataError.Auth.InvalidCredentials
+        }
 
     is FirebaseAuthInvalidUserException ->
-        if (errorCode == "ERROR_USER_DISABLED") DataError.Auth.UserDisabled
-        else DataError.Auth.InvalidCredentials
+        if (errorCode == "ERROR_USER_DISABLED") {
+            DataError.Auth.UserDisabled
+        } else {
+            DataError.Auth.InvalidCredentials
+        }
 
     is FirebaseTooManyRequestsException -> DataError.Auth.TooManyAttempts
+
     is FirebaseNetworkException -> DataError.Network
 
     is NotSignedInException -> DataError.Unauthenticated
@@ -53,8 +62,11 @@ fun Throwable.toDataError(): DataError = when (this) {
         -> DataError.Unauthenticated
 
         FirebaseFirestoreException.Code.NOT_FOUND -> DataError.NotFound
+
         FirebaseFirestoreException.Code.UNAVAILABLE -> DataError.Network
+
         FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED -> DataError.RateLimited
+
         else -> DataError.Unknown(this)
     }
 
@@ -68,10 +80,7 @@ fun Throwable.toDataError(): DataError = when (this) {
  * structured concurrency, so a cancelled screen would keep its coroutines alive.
  * The old repository caught `Exception` everywhere and had exactly this bug.
  */
-suspend inline fun <T> runCatchingData(
-    tag: String,
-    crossinline block: suspend () -> T,
-): PekResult<T> = try {
+suspend inline fun <T> runCatchingData(tag: String, crossinline block: suspend () -> T): PekResult<T> = try {
     PekResult.Success(block())
 } catch (cancellation: CancellationException) {
     throw cancellation

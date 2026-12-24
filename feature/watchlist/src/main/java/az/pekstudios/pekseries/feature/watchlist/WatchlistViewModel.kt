@@ -28,9 +28,8 @@ data class WatchlistUiState(
 }
 
 @HiltViewModel
-class WatchlistViewModel @Inject constructor(
-    private val subscriptionRepository: SubscriptionRepository,
-) : ViewModel() {
+class WatchlistViewModel @Inject constructor(private val subscriptionRepository: SubscriptionRepository) :
+    ViewModel() {
 
     private val _uiState = MutableStateFlow(WatchlistUiState())
     val uiState: StateFlow<WatchlistUiState> = _uiState.asStateFlow()

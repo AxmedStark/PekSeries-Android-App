@@ -10,7 +10,7 @@ data class Show(
     val isNew: Boolean = false,
     val isWatched: Boolean = false,
     val isSubscribed: Boolean = false,
-    val airTimeMs: Long = 0L
+    val airTimeMs: Long = 0L,
 ) {
     fun getPosterUrl(): String = imageUrl ?: ""
 }
@@ -22,13 +22,10 @@ data class Episode(
     val number: Int,
     val airdate: String? = null,
     val airstamp: String? = null,
-    val runtime: Int? = null
+    val runtime: Int? = null,
 )
 
-data class SearchResponseItem(
-    val score: Double? = null,
-    val show: TvMazeShowDto
-)
+data class SearchResponseItem(val score: Double? = null, val show: TvMazeShowDto)
 
 data class TvMazeShowDto(
     val id: Int,
@@ -40,17 +37,12 @@ data class TvMazeShowDto(
     val premiered: String? = null,
     val weight: Int? = 0,
     val type: String? = null,
-    val externals: TvMazeExternalsDto? = null
+    val externals: TvMazeExternalsDto? = null,
 )
 
-data class TvMazeRatingDto(
-    val average: Double?
-)
+data class TvMazeRatingDto(val average: Double?)
 
-data class TvMazeImageDto(
-    val medium: String?,
-    val original: String?
-)
+data class TvMazeImageDto(val medium: String?, val original: String?)
 
 data class TvMazeExternalsDto(val imdb: String?, val thetvdb: Int?)
 
@@ -63,7 +55,7 @@ data class TvMazeEpisodeDto(
     val airtime: String?,
     val airstamp: String?,
     val runtime: Int? = null,
-    val show: TvMazeShowDto
+    val show: TvMazeShowDto,
 )
 
 /**
@@ -81,11 +73,7 @@ data class ShowDetails(
     val tvdbId: Int? = null,
 )
 
-data class WatchStats(
-    val seriesCount: Int = 0,
-    val episodeCount: Int = 0,
-    val totalMinutes: Int = 0,
-) {
+data class WatchStats(val seriesCount: Int = 0, val episodeCount: Int = 0, val totalMinutes: Int = 0) {
     val totalHours: Int get() = totalMinutes / 60
 
     companion object {

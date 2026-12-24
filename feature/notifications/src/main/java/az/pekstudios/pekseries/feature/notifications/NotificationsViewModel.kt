@@ -12,7 +12,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
-    private val notificationDao: NotificationDao // Внедряем DAO напрямую
+    // Внедряем DAO напрямую
+    private val notificationDao: NotificationDao,
 ) : ViewModel() {
     private val _notifications = MutableStateFlow<List<NotificationEntity>>(emptyList())
     val notifications = _notifications.asStateFlow()

@@ -6,8 +6,8 @@ import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
-import az.pekstudios.pekseries.core.model.UserProfile
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.UserProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,8 +35,7 @@ enum class HomeCategory(val label: String) {
     ;
 
     companion object {
-        fun fromLabel(label: String): HomeCategory =
-            entries.firstOrNull { it.label == label } ?: AiringToday
+        fun fromLabel(label: String): HomeCategory = entries.firstOrNull { it.label == label } ?: AiringToday
     }
 }
 

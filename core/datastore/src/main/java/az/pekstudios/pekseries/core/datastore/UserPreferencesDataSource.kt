@@ -15,9 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class UserPreferencesDataSource @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
-) {
+class UserPreferencesDataSource @Inject constructor(private val dataStore: DataStore<Preferences>) {
     private object Keys {
         val DISPLAY_NAME = stringPreferencesKey("display_name_override")
         val PHOTO_URI = stringPreferencesKey("photo_uri_override")

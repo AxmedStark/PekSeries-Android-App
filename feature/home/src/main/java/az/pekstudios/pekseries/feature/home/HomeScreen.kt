@@ -36,7 +36,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onNavigateToDetail: (String) -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {}
+    onNavigateToProfile: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val profile by viewModel.profile.collectAsState()
@@ -47,7 +47,21 @@ fun HomeScreen(
     var selectedMainFilter by remember { mutableStateOf(mainFilters.first()) }
 
     // Состояния фильтров
-    val genresList = listOf("Genre", "Action & Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Sci-Fi & Fantasy", "Mystery", "Reality", "Talk", "Western")
+    val genresList = listOf(
+        "Genre",
+        "Action & Adventure",
+        "Animation",
+        "Comedy",
+        "Crime",
+        "Documentary",
+        "Drama",
+        "Family",
+        "Sci-Fi & Fantasy",
+        "Mystery",
+        "Reality",
+        "Talk",
+        "Western",
+    )
     var genreExpanded by remember { mutableStateOf(false) }
     var selectedGenre by remember { mutableStateOf("Genre") }
 
@@ -71,27 +85,35 @@ fun HomeScreen(
             onDismissRequest = { showBottomSheet = false },
             sheetState = sheetState,
             containerColor = PekDarkBg,
-            dragHandle = { BottomSheetDefaults.DragHandle() }
+            dragHandle = { BottomSheetDefaults.DragHandle() },
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
                 Text("Filters", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(16.dp))
                 DropdownFilter(selectedGenre, genresList, genreExpanded, { genreExpanded = it }) {
-                    selectedGenre = it; selectedMainFilter = ""; viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
+                    selectedGenre = it
+                    selectedMainFilter = ""
+                    viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 DropdownFilter(selectedType, typesList, typeExpanded, { typeExpanded = it }) {
-                    selectedType = it; selectedMainFilter = ""; viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
+                    selectedType = it
+                    selectedMainFilter = ""
+                    viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 DropdownFilter(selectedYear, yearsList, yearExpanded, { yearExpanded = it }) {
-                    selectedYear = it; selectedMainFilter = ""; viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
+                    selectedYear = it
+                    selectedMainFilter = ""
+                    viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
-                    onClick = { coroutineScope.launch { sheetState.hide() }.invokeOnCompletion { showBottomSheet = false } },
+                    onClick = {
+                        coroutineScope.launch { sheetState.hide() }.invokeOnCompletion { showBottomSheet = false }
+                    },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 ) { Text("Apply", color = Color.White) }
             }
         }
@@ -100,20 +122,41 @@ fun HomeScreen(
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = viewModel::retry,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(modifier = Modifier.padding(16.dp)) {
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.DarkGray).clickable { onNavigateToProfile() }, contentAlignment = Alignment.Center) {
-                            if (photoUrl != null) AsyncImage(model = photoUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            else Icon(Icons.Filled.Person, null, tint = Color.Gray, modifier = Modifier.size(24.dp))
+                        Box(
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.DarkGray).clickable {
+                                onNavigateToProfile()
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (photoUrl !=
+                                null
+                            ) {
+                                AsyncImage(
+                                    model = photoUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            } else {
+                                Icon(Icons.Filled.Person, null, tint = Color.Gray, modifier = Modifier.size(24.dp))
+                            }
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text("Hello, $userName", color = Primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     }
-                    IconButton(onClick = onNavigateToNotifications) { Icon(Icons.Filled.Notifications, null, tint = Color.White) }
+                    IconButton(onClick = onNavigateToNotifications) {
+                        Icon(Icons.Filled.Notifications, null, tint = Color.White)
+                    }
                 }
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -122,16 +165,26 @@ fun HomeScreen(
                     items(mainFilters) { filter ->
                         FilterChip(
                             selected = selectedMainFilter == filter,
-                            onClick = { selectedMainFilter = filter; viewModel.loadEpisodes(filterCategory = filter) },
+                            onClick = {
+                                selectedMainFilter = filter
+                                viewModel.loadEpisodes(filterCategory = filter)
+                            },
                             label = { Text(filter) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Primary.copy(alpha = 0.2f), selectedLabelColor = Primary)
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Primary.copy(alpha = 0.2f),
+                                selectedLabelColor = Primary,
+                            ),
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
             }
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text("Results", color = Primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     IconButton(onClick = { showBottomSheet = true }) {
                         Icon(Icons.Default.FilterList, null, tint = if (isAnyFilterApplied) PekYellow else Primary)
@@ -168,7 +221,7 @@ fun DropdownFilter(
     options: List<String>,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onSelect: (String) -> Unit
+    onSelect: (String) -> Unit,
 ) {
     Box {
         OutlinedButton(onClick = { onExpandedChange(true) }, modifier = Modifier.fillMaxWidth()) {
@@ -182,10 +235,13 @@ fun DropdownFilter(
             // height to about five rows is all that is needed.
             modifier = Modifier
                 .background(CardBg)
-                .heightIn(max = DROPDOWN_ITEM_HEIGHT * DROPDOWN_MAX_VISIBLE_ITEMS)
+                .heightIn(max = DROPDOWN_ITEM_HEIGHT * DROPDOWN_MAX_VISIBLE_ITEMS),
         ) {
             options.forEach { option ->
-                DropdownMenuItem(text = { Text(option, color = Color.White) }, onClick = { onSelect(option); onExpandedChange(false) })
+                DropdownMenuItem(text = { Text(option, color = Color.White) }, onClick = {
+                    onSelect(option)
+                    onExpandedChange(false)
+                })
             }
         }
     }
@@ -203,7 +259,7 @@ fun HomeShowCard(show: Show, onCardClick: () -> Unit) {
             .background(CardBg)
             .clickable { onCardClick() }
             .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = show.getPosterUrl(),
@@ -211,13 +267,13 @@ fun HomeShowCard(show: Show, onCardClick: () -> Unit) {
             modifier = Modifier.size(60.dp, 80.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color.DarkGray),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(show.title, color = PekYellow, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text(show.episode ?: "", color = TextPrimary, fontSize = 12.sp)
-            //Spacer(modifier = Modifier.height(4.dp))
+            // Spacer(modifier = Modifier.height(4.dp))
             Text(show.time ?: "", color = TextSecondary, fontSize = 12.sp)
         }
         if (show.isSubscribed) {
@@ -225,7 +281,7 @@ fun HomeShowCard(show: Show, onCardClick: () -> Unit) {
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 tint = Color(0xFF03DAC5),
-                modifier = Modifier.size(24.dp).padding(end = 4.dp)
+                modifier = Modifier.size(24.dp).padding(end = 4.dp),
             )
         }
     }

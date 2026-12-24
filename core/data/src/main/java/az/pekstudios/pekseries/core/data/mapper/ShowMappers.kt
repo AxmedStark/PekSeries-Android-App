@@ -23,8 +23,7 @@ internal fun formatPremiereDate(raw: String): String {
     return if (parts.size == 3) "${parts[2]}-${parts[1]}-${parts[0]}" else raw
 }
 
-internal fun formatRating(value: Double?): String =
-    value?.let { String.format(Locale.US, "Rating: ★ %.1f", it) } ?: ""
+internal fun formatRating(value: Double?): String = value?.let { String.format(Locale.US, "Rating: ★ %.1f", it) } ?: ""
 
 internal fun TmdbShowDto.toShow(isNew: Boolean, isSubscribed: Boolean): Show = Show(
     id = id.toString(),
@@ -57,18 +56,14 @@ internal fun TmdbShowDetailDto.toShowDetails(): ShowDetails = ShowDetails(
 )
 
 /** A subscribed show rendered as its next upcoming episode. */
-internal fun TvMazeShowDto.toUpcomingShow(
-    season: Int,
-    number: Int,
-    episodeName: String,
-    airstamp: Instant,
-): Show = Show(
-    id = "$TVMAZE_ID_PREFIX$id",
-    title = name,
-    imageUrl = image?.medium.orEmpty(),
-    episode = "S$season E$number - $episodeName",
-    time = TIME_FORMATTER.format(airstamp),
-    dateDisplay = DATE_FORMATTER.format(airstamp),
-    isSubscribed = true,
-    airTimeMs = airstamp.toEpochMilli(),
-)
+internal fun TvMazeShowDto.toUpcomingShow(season: Int, number: Int, episodeName: String, airstamp: Instant): Show =
+    Show(
+        id = "$TVMAZE_ID_PREFIX$id",
+        title = name,
+        imageUrl = image?.medium.orEmpty(),
+        episode = "S$season E$number - $episodeName",
+        time = TIME_FORMATTER.format(airstamp),
+        dateDisplay = DATE_FORMATTER.format(airstamp),
+        isSubscribed = true,
+        airTimeMs = airstamp.toEpochMilli(),
+    )

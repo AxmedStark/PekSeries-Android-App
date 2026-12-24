@@ -37,10 +37,7 @@ import az.pekstudios.pekseries.core.ui.theme.*
 import coil.compose.AsyncImage
 
 @Composable
-fun ProfileScreen(
-    onLogout: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel(),
-) {
+fun ProfileScreen(onLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val profile by viewModel.profile.collectAsState()
@@ -193,7 +190,6 @@ fun ProfileScreen(
                 checked = profile.pushEnabled,
                 onCheckedChange = viewModel::setPushEnabled,
             )
-
         }
     }
 }
