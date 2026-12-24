@@ -27,6 +27,7 @@ import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.PekLoadingView
+import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.theme.*
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -192,11 +193,7 @@ fun HomeScreen(
                 ) {
                     Text("Results", color = Primary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     if (shown?.updateFailed == true) {
-                        Text(
-                            text = if (isOnline) "Couldn't update" else "No internet",
-                            color = TextSecondary,
-                            fontSize = 14.sp,
-                        )
+                        UpdateFailedLabel(isOnline = isOnline)
                     }
                     IconButton(onClick = { showBottomSheet = true }) {
                         Icon(Icons.Default.FilterList, null, tint = if (isAnyFilterApplied) PekYellow else Primary)

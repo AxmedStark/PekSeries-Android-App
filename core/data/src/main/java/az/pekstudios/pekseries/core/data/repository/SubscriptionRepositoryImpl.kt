@@ -11,6 +11,7 @@ import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.google.firebase.messaging.FirebaseMessaging
@@ -33,45 +34,46 @@ class SubscriptionRepositoryImpl @Inject constructor(
     override suspend fun getSubscribedIds(): PekResult<Set<String>> =
         withSubscriptions { snapshot -> snapshot.map { it.id }.toSet() }
 
-    override suspend fun getSubscribedShows(): PekResult<List<Show>> = withSubscriptions { docs ->
-        coroutineScope {
-            docs.map { doc ->
-                async {
-                    // One bad id must not fail the whole watchlist.
-                    runCatching { tvMazeApi.getShowById(doc.id).toShow(isSubscribed = true) }
-                        .getOrNull()
-                }
-            }.awaitAll().filterNotNull()
-        }
+    override suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>> = withSubscriptions(from) { docs ->
+        loadEach(docs) { id -> tvMazeApi.getShowById(id, from.cacheRule()).toShow(isSubscribed = true) }
     }
 
-    override suspend fun getUpcomingEpisodes(): PekResult<List<Show>> = withSubscriptions { docs ->
+    override suspend fun getUpcomingEpisodes(from: LoadFrom): PekResult<List<Show>> = withSubscriptions(from) { docs ->
         val now = Instant.now()
 
-        // Batched so a large watchlist does not trip TVMaze's rate limit.
-        val shows = docs.map { it.id }.chunked(REQUEST_CHUNK_SIZE).flatMap { chunk ->
-            coroutineScope {
-                chunk.map { id ->
-                    async {
-                        runCatching {
-                            val show = tvMazeApi.getShowById(id)
-                            val next = tvMazeApi.getShowEpisodes(id).firstOrNull { episode ->
-                                episode.airstamp?.let { Instant.parse(it).isAfter(now) } == true
-                            } ?: return@runCatching null
+        val shows = loadEach(docs) { id ->
+            val show = tvMazeApi.getShowById(id, from.cacheRule())
+            val next = tvMazeApi.getShowEpisodes(id, from.cacheRule()).firstOrNull { episode ->
+                episode.airstamp?.let { Instant.parse(it).isAfter(now) } == true
+            }
 
-                            show.toUpcomingShow(
-                                season = next.season,
-                                number = next.number,
-                                episodeName = next.name,
-                                airstamp = Instant.parse(next.airstamp),
-                            )
-                        }.getOrNull()
-                    }
-                }.awaitAll()
+            next?.let {
+                show.toUpcomingShow(
+                    season = it.season,
+                    number = it.number,
+                    episodeName = it.name,
+                    airstamp = Instant.parse(it.airstamp),
+                )
             }
         }
 
         shows.filterNotNull().sortedBy { it.airTimeMs }
+    }
+
+    /**
+     * One bad id must not fail the whole watchlist, so a show that cannot be loaded
+     * is left out. If that is every show, something else is wrong and it throws.
+     */
+    private suspend fun <T> loadEach(docs: List<DocumentSnapshot>, load: suspend (id: String) -> T): List<T> {
+        // Batched so a large watchlist does not trip TVMaze's rate limit.
+        val results = docs.map { it.id }.chunked(REQUEST_CHUNK_SIZE).flatMap { chunk ->
+            coroutineScope {
+                chunk.map { id -> async { runCatching { load(id) } } }.awaitAll()
+            }
+        }
+        if (results.none { it.isSuccess }) results.firstOrNull()?.getOrThrow()
+
+        return results.filter { it.isSuccess }.map { it.getOrThrow() }
     }
 
     override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>> =

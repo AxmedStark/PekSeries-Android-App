@@ -211,10 +211,10 @@ subscriptions that were saved without it, on app start and after sign-in.
 
 Every answer is kept in the HTTP cache, so there is no second copy to keep in
 step. `LoadFrom` tells a repository call which one is wanted: `Saved` reads only
-the phone, `Server` always asks. Home starts both at once and shows the saved
-list until the new one arrives. If the server cannot be reached, the saved list
-stays with a short note, and `NetworkMonitor` starts the update when the
-connection is back.
+the phone, `Server` always asks. Home and the Watchlist start both at once and
+show the saved list until the new one arrives. If the server cannot be reached,
+the saved list stays with a short note, and `NetworkMonitor` starts the update
+when the connection is back.
 
 ## Testing
 

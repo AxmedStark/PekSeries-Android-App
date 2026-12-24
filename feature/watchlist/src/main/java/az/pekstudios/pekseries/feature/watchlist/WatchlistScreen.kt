@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
+import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.theme.*
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -41,14 +42,14 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
     val coroutineScope = rememberCoroutineScope()
 
     val uiState by viewModel.uiState.collectAsState()
+    val isOnline by viewModel.isOnline.collectAsState()
     val isInitialLoading = uiState.isInitialLoading
     val isRefreshing = uiState.isRefreshing
     val todayEpisodes = uiState.upcoming
     val subscriptions = uiState.subscriptions
 
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFF121212))) {
-        // Surfaced instead of leaving stale lists on screen with no explanation,
-        // which is what the old empty catch block did.
+        // Only without lists to show; otherwise the label below says they are old.
         uiState.error?.let { error ->
             PekErrorView(error = error, onRetry = viewModel::retry)
         }
@@ -83,6 +84,13 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
             }
         }
 
+        if (uiState.updateFailed) {
+            UpdateFailedLabel(
+                isOnline = isOnline,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
+            )
+        }
+
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { viewModel.loadData(isRefresh = true) },
@@ -112,7 +120,7 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(16.dp),
                                 ) {
-                                    items(todayEpisodes) { show ->
+                                    items(todayEpisodes, key = { it.id }) { show ->
                                         WatchlistCard(show = show, onClick = { onNavigateToDetail(show.id) })
                                     }
                                 }
@@ -129,7 +137,7 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(16.dp),
                                 ) {
-                                    items(subscriptions) { show ->
+                                    items(subscriptions, key = { it.id }) { show ->
                                         SubscriptionCard(show = show, onClick = { onNavigateToDetail(show.id) })
                                     }
                                 }

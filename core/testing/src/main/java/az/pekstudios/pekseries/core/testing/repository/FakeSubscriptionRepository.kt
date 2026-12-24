@@ -1,11 +1,19 @@
 package az.pekstudios.pekseries.core.testing.repository
 
+import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
 
 class FakeSubscriptionRepository : SubscriptionRepository {
+
+    /** Answer [LoadFrom.Saved] requests. By default nothing is saved. */
+    var savedShowsResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
+    var savedUpcomingResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
+
+    /** Runs before the server answers with the subscribed shows. */
+    var beforeSubscribedShows: suspend () -> Unit = {}
 
     var subscribedShowsResult: PekResult<List<Show>> = PekResult.Success(emptyList())
     var upcomingResult: PekResult<List<Show>> = PekResult.Success(emptyList())
@@ -26,9 +34,14 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var syncTopicsCallCount = 0
     val topicsEnabledCalls = mutableListOf<Boolean>()
 
-    override suspend fun getSubscribedShows() = subscribedShowsResult
+    override suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>> {
+        if (from == LoadFrom.Saved) return savedShowsResult
+        beforeSubscribedShows()
+        return subscribedShowsResult
+    }
 
-    override suspend fun getUpcomingEpisodes() = upcomingResult
+    override suspend fun getUpcomingEpisodes(from: LoadFrom) =
+        if (from == LoadFrom.Saved) savedUpcomingResult else upcomingResult
 
     override suspend fun getSubscribedIds() = subscribedIdsResult
 
