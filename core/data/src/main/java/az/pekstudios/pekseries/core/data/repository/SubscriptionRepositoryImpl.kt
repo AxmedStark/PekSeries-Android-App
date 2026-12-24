@@ -31,8 +31,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val messaging: FirebaseMessaging,
 ) : SubscriptionRepository {
 
-    override suspend fun getSubscribedIds(): PekResult<Set<String>> =
-        withSubscriptions { snapshot -> snapshot.map { it.id }.toSet() }
+    override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>> =
+        withSubscriptions(from) { snapshot -> snapshot.map { it.id }.toSet() }
 
     override suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>> = withSubscriptions(from) { docs ->
         loadEach(docs) { id -> tvMazeApi.getShowById(id, from.cacheRule()).toShow(isSubscribed = true) }

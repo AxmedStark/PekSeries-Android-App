@@ -17,6 +17,7 @@ import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
 import az.pekstudios.pekseries.core.network.BuildConfig
+import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
@@ -59,7 +60,7 @@ class ShowRepositoryImpl @Inject constructor(
     }
 
     override suspend fun search(query: String): PekResult<List<Show>> = runCatchingData("search") {
-        val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
+        val subscribedIds = subscriptionRepository.getSubscribedIds(LoadFrom.Server).getOrDefault(emptySet())
         tvMazeApi.searchSeries(query).map { item ->
             item.show.toShow(isSubscribed = subscribedIds.contains(item.show.id.toString()))
         }
@@ -68,8 +69,11 @@ class ShowRepositoryImpl @Inject constructor(
     override suspend fun getShowDetails(tmdbId: String): PekResult<ShowDetails> =
         runCatchingData("getShowDetails") { tmdbApi.getShowDetails(tmdbId, apiKey).toShowDetails() }
 
-    override suspend fun getEpisodes(tvMazeId: String): PekResult<List<Episode>> =
-        runCatchingData("getEpisodes") { tvMazeApi.getShowEpisodes(tvMazeId).reversed() }
+    override suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean): PekResult<List<Episode>> =
+        runCatchingData("getEpisodes") {
+            val cacheRule = if (savedOnly) CacheRule.SAVED_ONLY else null
+            tvMazeApi.getShowEpisodes(tvMazeId, cacheRule).reversed()
+        }
 
     /**
      * Resolved by external id where available, falling back to a name search.

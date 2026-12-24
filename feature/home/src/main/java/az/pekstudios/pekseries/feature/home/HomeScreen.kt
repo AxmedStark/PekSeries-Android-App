@@ -32,6 +32,7 @@ import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.theme.*
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
+import java.time.Year
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -258,7 +259,9 @@ private val GENRES = listOf(
     "Western",
 )
 private val TYPES = listOf("Type", "Scripted", "Miniseries", "Documentary", "Reality", "Talk Show", "News")
-private val YEARS = listOf("Year") + (2026 downTo 1990).map { it.toString() }
+private val YEARS = yearOptions(Year.now().value)
+
+internal fun yearOptions(currentYear: Int) = listOf("Year") + (currentYear downTo 1990).map { it.toString() }
 
 private const val DROPDOWN_MAX_VISIBLE_ITEMS = 5
 private val DROPDOWN_ITEM_HEIGHT = 48.dp

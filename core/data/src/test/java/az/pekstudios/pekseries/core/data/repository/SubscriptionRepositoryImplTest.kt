@@ -72,6 +72,17 @@ class SubscriptionRepositoryImplTest {
         assertThat(repository.getSubscribedTmdbIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf("1000")))
     }
 
+    /** [tvMazeApi] has no stubs, so loading the shows themselves would fail this test. */
+    @Test
+    fun `saved ids are read without asking the server`() = runTest {
+        givenSaved("10" to null)
+        val documents = subscriptions.get()
+        every { subscriptions.get(Source.CACHE) } returns documents
+        every { subscriptions.get() } throws AssertionError("asked the server")
+
+        assertThat(repository.getSubscribedIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf("10")))
+    }
+
     /** Without internet every show fails, and an empty list would say "No subscriptions yet". */
     @Test
     fun `it is a failure, not an empty list, if no show can be loaded`() = runTest {

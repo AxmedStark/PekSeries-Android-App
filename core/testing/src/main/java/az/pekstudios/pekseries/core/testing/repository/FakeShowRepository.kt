@@ -40,6 +40,9 @@ class FakeShowRepository : ShowRepository {
     /** Per-show episode overrides, for the watch-stats tests. */
     val episodesById = mutableMapOf<String, List<Episode>>()
 
+    /** Answer requests for saved episodes, by TVMaze id. A show missing here has nothing saved. */
+    val savedEpisodesById = mutableMapOf<String, List<Episode>>()
+
     var lastDiscoverArgs: Triple<String?, String?, String?>? = null
     val searchQueries = mutableListOf<String>()
 
@@ -75,8 +78,14 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getShowDetails(tmdbId: String) = detailsResult
 
-    override suspend fun getEpisodes(tvMazeId: String): PekResult<List<Episode>> =
-        episodesById[tvMazeId]?.let { PekResult.Success(it) } ?: episodesResult
+    override suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean): PekResult<List<Episode>> {
+        val episodes = if (savedOnly) savedEpisodesById[tvMazeId] else episodesById[tvMazeId]
+        return when {
+            episodes != null -> PekResult.Success(episodes)
+            savedOnly -> PekResult.Failure(DataError.Server)
+            else -> episodesResult
+        }
+    }
 
     override suspend fun findTvMazeId(details: ShowDetails) = tvMazeIdResult
 
