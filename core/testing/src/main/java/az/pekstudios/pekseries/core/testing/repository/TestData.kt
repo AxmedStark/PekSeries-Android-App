@@ -3,10 +3,17 @@ package az.pekstudios.pekseries.core.testing.repository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
+import az.pekstudios.pekseries.core.model.ShowId
+import az.pekstudios.pekseries.core.model.TmdbId
 
 object TestData {
 
-    fun show(id: String = "1", title: String = "Test Show", isSubscribed: Boolean = false, airTimeMs: Long = 0L) = Show(
+    fun show(
+        id: ShowId = TmdbId("1"),
+        title: String = "Test Show",
+        isSubscribed: Boolean = false,
+        airTimeMs: Long = 0L,
+    ) = Show(
         id = id,
         title = title,
         episode = "S1 E1",
@@ -16,7 +23,7 @@ object TestData {
         airTimeMs = airTimeMs,
     )
 
-    fun shows(count: Int) = List(count) { show(id = "${it + 1}", title = "Show ${it + 1}") }
+    fun shows(count: Int) = List(count) { show(id = TmdbId("${it + 1}"), title = "Show ${it + 1}") }
 
     fun episode(id: String = "1", runtime: Int? = 45) = Episode(
         id = id,
@@ -28,7 +35,7 @@ object TestData {
         runtime = runtime,
     )
 
-    fun details(id: String = "1", title: String = "Test Show") = ShowDetails(
+    fun details(id: TmdbId = TmdbId("1"), title: String = "Test Show") = ShowDetails(
         id = id,
         title = title,
         overview = "An overview.",

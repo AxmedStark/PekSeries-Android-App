@@ -5,6 +5,8 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 
 class FakeSubscriptionRepository : SubscriptionRepository {
 
@@ -12,7 +14,7 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var savedShowsResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
     var savedUpcomingResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
 
-    var savedIdsResult: PekResult<Set<String>> = PekResult.Failure(DataError.Server)
+    var savedIdsResult: PekResult<Set<TvMazeId>> = PekResult.Failure(DataError.Server)
     var savedIsSubscribedResult: PekResult<Boolean> = PekResult.Failure(DataError.Network)
 
     /** Runs before a toggle; suspend in it to simulate a slow response. */
@@ -26,9 +28,9 @@ class FakeSubscriptionRepository : SubscriptionRepository {
 
     var subscribedShowsResult: PekResult<List<Show>> = PekResult.Success(emptyList())
     var upcomingResult: PekResult<List<Show>> = PekResult.Success(emptyList())
-    var subscribedIdsResult: PekResult<Set<String>> = PekResult.Success(emptySet())
-    var subscribedTmdbIdsResult: PekResult<Set<String>> = PekResult.Success(emptySet())
-    var idsWithoutTmdbIdResult: PekResult<Set<String>> = PekResult.Success(emptySet())
+    var subscribedIdsResult: PekResult<Set<TvMazeId>> = PekResult.Success(emptySet())
+    var subscribedTmdbIdsResult: PekResult<Set<TmdbId>> = PekResult.Success(emptySet())
+    var idsWithoutTmdbIdResult: PekResult<Set<TvMazeId>> = PekResult.Success(emptySet())
     var isSubscribedResult: PekResult<Boolean> = PekResult.Success(false)
     var toggleResult: PekResult<Boolean> = PekResult.Success(true)
     var topicsResult: PekResult<Unit> = PekResult.Success(Unit)
@@ -36,9 +38,8 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     /** Runs before the TMDB ids are answered; suspend in it to simulate a slow response. */
     var beforeSubscribedTmdbIds: suspend () -> Unit = {}
 
-    /** TVMaze id to the TMDB id saved for it. */
-    val savedTmdbIds = mutableMapOf<String, String>()
-    var lastToggle: Pair<String, String>? = null
+    val savedTmdbIds = mutableMapOf<TvMazeId, TmdbId>()
+    var lastToggle: Pair<TvMazeId, TmdbId>? = null
     var toggleCount = 0
 
     var syncTopicsCallCount = 0
@@ -53,28 +54,28 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     override suspend fun getUpcomingEpisodes(from: LoadFrom) =
         if (from == LoadFrom.Saved) savedUpcomingResult else upcomingResult
 
-    override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>> {
+    override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<TvMazeId>> {
         if (from == LoadFrom.Saved) return savedIdsResult
         beforeSubscribedIds()
         return subscribedIdsResult
     }
 
-    override suspend fun isSubscribed(tvMazeId: String, from: LoadFrom) =
+    override suspend fun isSubscribed(tvMazeId: TvMazeId, from: LoadFrom) =
         if (from == LoadFrom.Saved) savedIsSubscribedResult else isSubscribedResult
 
-    override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>> {
+    override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<TmdbId>> {
         beforeSubscribedTmdbIds()
         return subscribedTmdbIdsResult
     }
 
     override suspend fun getIdsWithoutTmdbId() = idsWithoutTmdbIdResult
 
-    override suspend fun saveTmdbId(tvMazeId: String, tmdbId: String): PekResult<Unit> {
+    override suspend fun saveTmdbId(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Unit> {
         savedTmdbIds[tvMazeId] = tmdbId
         return PekResult.Success(Unit)
     }
 
-    override suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean> {
+    override suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean> {
         lastToggle = tvMazeId to tmdbId
         toggleCount++
         beforeToggle()

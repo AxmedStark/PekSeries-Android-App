@@ -4,6 +4,8 @@ import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
@@ -14,6 +16,7 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QueryDocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import com.google.firebase.messaging.FirebaseMessaging
@@ -23,6 +26,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
@@ -46,19 +50,35 @@ class SubscriptionRepositoryImplTest {
         val document = givenDocument("10", exists = false)
         every { document.set(capture(saved)) } returns Tasks.forResult(null)
 
-        assertThat(repository.toggleSubscription("10", "1000")).isEqualTo(PekResult.Success(true))
+        assertThat(repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))).isEqualTo(PekResult.Success(true))
 
         val fields = saved.captured as Map<*, *>
         assertThat(fields["showId"]).isEqualTo("10")
         assertThat(fields["tmdbId"]).isEqualTo("1000")
     }
 
+    /** The push job sends to these names, so another name would silently end the notifications. */
+    @Test
+    fun `a push topic is named after the bare TVMaze id`() = runTest {
+        val document = givenDocument("10", exists = false)
+        every { document.set(any()) } returns Tasks.forResult(null)
+        givenSaved("20" to "2000")
+
+        assertThat(repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))).isEqualTo(PekResult.Success(true))
+        assertThat(repository.setTopicsEnabled(enabled = true)).isEqualTo(PekResult.Success(Unit))
+
+        verifyOrder {
+            messaging.subscribeToTopic("show_10")
+            messaging.subscribeToTopic("show_20")
+        }
+    }
+
     @Test
     fun `subscriptions are split into those with and without a TMDB id`() = runTest {
         givenSaved("10" to "1000", "20" to null)
 
-        assertThat(repository.getSubscribedTmdbIds(LoadFrom.Server)).isEqualTo(PekResult.Success(setOf("1000")))
-        assertThat(repository.getIdsWithoutTmdbId()).isEqualTo(PekResult.Success(setOf("20")))
+        assertThat(repository.getSubscribedTmdbIds(LoadFrom.Server)).isEqualTo(PekResult.Success(setOf(TmdbId("1000"))))
+        assertThat(repository.getIdsWithoutTmdbId()).isEqualTo(PekResult.Success(setOf(TvMazeId("20"))))
     }
 
     /** Asking the server here would hold back the saved shows. */
@@ -69,7 +89,7 @@ class SubscriptionRepositoryImplTest {
         every { subscriptions.get(Source.CACHE) } returns fromServer
         every { subscriptions.get() } throws AssertionError("asked the server")
 
-        assertThat(repository.getSubscribedTmdbIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf("1000")))
+        assertThat(repository.getSubscribedTmdbIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf(TmdbId("1000"))))
     }
 
     /** [tvMazeApi] has no stubs, so loading the shows themselves would fail this test. */
@@ -80,7 +100,7 @@ class SubscriptionRepositoryImplTest {
         every { subscriptions.get(Source.CACHE) } returns documents
         every { subscriptions.get() } throws AssertionError("asked the server")
 
-        assertThat(repository.getSubscribedIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf("10")))
+        assertThat(repository.getSubscribedIds(LoadFrom.Saved)).isEqualTo(PekResult.Success(setOf(TvMazeId("10"))))
     }
 
     /** Without internet every show fails, and an empty list would say "No subscriptions yet". */
@@ -101,7 +121,7 @@ class SubscriptionRepositoryImplTest {
 
         val shows = (repository.getSubscribedShows(LoadFrom.Server) as PekResult.Success).data
 
-        assertThat(shows.map { it.id }).containsExactly("tvmaze_20")
+        assertThat(shows.map { it.id }).containsExactly(TvMazeId("20"))
     }
 
     @Test
@@ -138,7 +158,7 @@ class SubscriptionRepositoryImplTest {
         val document = givenDocument("10", exists = true)
         every { document.update("tmdbId", "1000") } returns Tasks.forResult(null)
 
-        assertThat(repository.saveTmdbId("10", "1000")).isEqualTo(PekResult.Success(Unit))
+        assertThat(repository.saveTmdbId(TvMazeId("10"), TmdbId("1000"))).isEqualTo(PekResult.Success(Unit))
 
         verify(exactly = 1) { document.update("tmdbId", "1000") }
         verify(exactly = 0) { document.set(any()) }
@@ -151,7 +171,7 @@ class SubscriptionRepositoryImplTest {
         every { document.get(Source.CACHE) } returns fromServer
         every { document.get() } throws AssertionError("asked the server")
 
-        assertThat(repository.isSubscribed("10", LoadFrom.Saved)).isEqualTo(PekResult.Success(true))
+        assertThat(repository.isSubscribed(TvMazeId("10"), LoadFrom.Saved)).isEqualTo(PekResult.Success(true))
     }
 
     /** `false` would offer to add a show that may already be added. */
@@ -160,7 +180,9 @@ class SubscriptionRepositoryImplTest {
         val document = givenDocument("10", exists = true)
         every { document.get(Source.CACHE) } returns Tasks.forException(IOException("not saved"))
 
-        assertThat(repository.isSubscribed("10", LoadFrom.Saved)).isEqualTo(PekResult.Failure(DataError.Network))
+        assertThat(
+            repository.isSubscribed(TvMazeId("10"), LoadFrom.Saved),
+        ).isEqualTo(PekResult.Failure(DataError.Network))
     }
 
     private fun givenDocument(id: String, exists: Boolean): DocumentReference {
@@ -174,12 +196,15 @@ class SubscriptionRepositoryImplTest {
 
     private fun givenSaved(vararg ids: Pair<String, String?>) {
         val documents = ids.map { (tvMazeId, tmdbId) ->
-            mockk<DocumentSnapshot> {
+            mockk<QueryDocumentSnapshot> {
                 every { id } returns tvMazeId
                 every { getString("tmdbId") } returns tmdbId
             }
         }
-        val snapshot = mockk<QuerySnapshot> { every { this@mockk.documents } returns documents }
+        val snapshot = mockk<QuerySnapshot> {
+            every { this@mockk.documents } returns documents
+            every { iterator() } answers { documents.toMutableList().iterator() }
+        }
         every { subscriptions.get() } returns Tasks.forResult(snapshot)
     }
 }

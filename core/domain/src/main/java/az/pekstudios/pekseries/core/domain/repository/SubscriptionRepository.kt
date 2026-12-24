@@ -3,6 +3,8 @@ package az.pekstudios.pekseries.core.domain.repository
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 
 /**
  * The signed-in user's subscriptions, stored in Firestore and mirrored to FCM
@@ -16,25 +18,25 @@ interface SubscriptionRepository {
     /** Subscribed shows that have an episode airing in the future, soonest first. */
     suspend fun getUpcomingEpisodes(from: LoadFrom): PekResult<List<Show>>
 
-    suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>>
+    suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<TvMazeId>>
 
     /** From [LoadFrom.Saved] it fails if the phone does not know the answer. */
-    suspend fun isSubscribed(tvMazeId: String, from: LoadFrom): PekResult<Boolean>
+    suspend fun isSubscribed(tvMazeId: TvMazeId, from: LoadFrom): PekResult<Boolean>
 
     /**
      * The TMDB ids of the subscribed shows. A subscription saved before the app
      * stored this id is missing here until [SubscriptionBackfill] adds it.
      */
-    suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>>
+    suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<TmdbId>>
 
-    /** TVMaze ids of the subscriptions that have no TMDB id stored yet. */
-    suspend fun getIdsWithoutTmdbId(): PekResult<Set<String>>
+    /** The subscriptions that have no TMDB id stored yet. */
+    suspend fun getIdsWithoutTmdbId(): PekResult<Set<TvMazeId>>
 
     /** Fails with [DataError.NotFound] if the show is no longer subscribed to. */
-    suspend fun saveTmdbId(tvMazeId: String, tmdbId: String): PekResult<Unit>
+    suspend fun saveTmdbId(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Unit>
 
     /** @return the new subscription state. */
-    suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean>
+    suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean>
 
     /** Re-subscribes FCM topics after a login, since topics are per-install. */
     suspend fun syncTopicsWithFcm(): PekResult<Unit>

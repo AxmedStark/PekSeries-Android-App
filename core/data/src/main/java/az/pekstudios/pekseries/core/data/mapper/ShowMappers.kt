@@ -2,7 +2,8 @@ package az.pekstudios.pekseries.core.data.mapper
 
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
-import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
@@ -25,8 +26,12 @@ internal fun formatPremiereDate(raw: String): String {
 
 internal fun formatRating(value: Double?): String = value?.let { String.format(Locale.US, "Rating: ★ %.1f", it) } ?: ""
 
+internal val TmdbShowDto.showId: TmdbId get() = TmdbId(id.toString())
+
+internal val TvMazeShowDto.showId: TvMazeId get() = TvMazeId(id.toString())
+
 internal fun TmdbShowDto.toShow(isNew: Boolean, isSubscribed: Boolean): Show = Show(
-    id = id.toString(),
+    id = showId,
     title = name,
     episode = first_air_date?.let { "Premiere: ${formatPremiereDate(it)}" } ?: "TMDB",
     time = formatRating(vote_average),
@@ -36,7 +41,7 @@ internal fun TmdbShowDto.toShow(isNew: Boolean, isSubscribed: Boolean): Show = S
 )
 
 internal fun TvMazeShowDto.toShow(isSubscribed: Boolean): Show = Show(
-    id = "$TVMAZE_ID_PREFIX$id",
+    id = showId,
     title = name,
     imageUrl = image?.medium.orEmpty(),
     episode = premiered?.let { "Premiere: ${formatPremiereDate(it)}" } ?: "TV Show",
@@ -45,7 +50,7 @@ internal fun TvMazeShowDto.toShow(isSubscribed: Boolean): Show = Show(
 )
 
 internal fun TmdbShowDetailDto.toShowDetails(): ShowDetails = ShowDetails(
-    id = id.toString(),
+    id = TmdbId(id.toString()),
     title = name,
     overview = overview,
     rating = vote_average,
@@ -58,7 +63,7 @@ internal fun TmdbShowDetailDto.toShowDetails(): ShowDetails = ShowDetails(
 /** A subscribed show rendered as its next upcoming episode. */
 internal fun TvMazeShowDto.toUpcomingShow(season: Int, number: Int, episodeName: String, airstamp: Instant): Show =
     Show(
-        id = "$TVMAZE_ID_PREFIX$id",
+        id = showId,
         title = name,
         imageUrl = image?.medium.orEmpty(),
         episode = "S$season E$number - $episodeName",

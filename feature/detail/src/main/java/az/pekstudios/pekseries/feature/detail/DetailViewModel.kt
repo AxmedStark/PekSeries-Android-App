@@ -15,7 +15,9 @@ import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.ShowDetails
-import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
+import az.pekstudios.pekseries.core.model.ShowId
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -57,9 +59,9 @@ class DetailViewModel @Inject constructor(
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
         .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = true)
 
-    private var passedId: String? = null
-    private var currentTvMazeId: String? = null
-    private var currentTmdbId: String? = null
+    private var passedId: ShowId? = null
+    private var currentTvMazeId: TvMazeId? = null
+    private var currentTmdbId: TmdbId? = null
 
     private var loadJob: Job? = null
     private var toggleJob: Job? = null
@@ -71,7 +73,7 @@ class DetailViewModel @Inject constructor(
         updateWhenBackOnline()
     }
 
-    fun loadEpisodes(passedId: String) {
+    fun loadEpisodes(passedId: ShowId) {
         if (passedId != this.passedId) {
             this.passedId = passedId
             currentTvMazeId = null
@@ -145,27 +147,28 @@ class DetailViewModel @Inject constructor(
     }
 
     /** Puts each part on screen as soon as it is there, and stops at the first that fails. */
-    private suspend fun showParts(passedId: String, from: LoadFrom): PekResult<Unit> {
+    private suspend fun showParts(passedId: ShowId, from: LoadFrom): PekResult<Unit> {
         val savedOnly = from == LoadFrom.Saved
         // Screens can be opened with either id: a push carries the TVMaze id,
         // the home grid carries the TMDB one.
-        val mazeId = passedId.removePrefix(TVMAZE_ID_PREFIX).takeIf { it != passedId }
-
-        val tmdbId = if (mazeId == null) PekResult.Success(passedId) else showRepository.findTmdbId(mazeId, savedOnly)
+        val tmdbId = when (passedId) {
+            is TmdbId -> PekResult.Success(passedId)
+            is TvMazeId -> showRepository.findTmdbId(passedId, savedOnly)
+        }
         return tmdbId
             .flatMap { id -> showRepository.getShowDetails(id, savedOnly).onSuccess { currentTmdbId = id } }
             .onSuccess { details -> _uiState.update { it.copy(details = details) } }
-            .flatMap { if (mazeId == null) findTvMazeId(it, savedOnly) else PekResult.Success(mazeId) }
+            .flatMap { if (passedId is TvMazeId) PekResult.Success(passedId) else findTvMazeId(it, savedOnly) }
             .flatMap { if (it == null) PekResult.Success(Unit) else showEpisodes(it, from) }
     }
 
     /** @return `null` if TVMaze does not have the show: its details are still worth showing. */
-    private suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean): PekResult<String?> {
+    private suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean): PekResult<TvMazeId?> {
         val result = showRepository.findTvMazeId(details, savedOnly)
         return if (result == PekResult.Failure(DataError.NotFound)) PekResult.Success(null) else result
     }
 
-    private suspend fun showEpisodes(tvMazeId: String, from: LoadFrom): PekResult<Unit> = coroutineScope {
+    private suspend fun showEpisodes(tvMazeId: TvMazeId, from: LoadFrom): PekResult<Unit> = coroutineScope {
         val subscription = async { subscriptionRepository.isSubscribed(tvMazeId, from).getOrNull() }
         val episodes = showRepository.getEpisodes(tvMazeId, savedOnly = from == LoadFrom.Saved)
         val isSubscribed = subscription.await()

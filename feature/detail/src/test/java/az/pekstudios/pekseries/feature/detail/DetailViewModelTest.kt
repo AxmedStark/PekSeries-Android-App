@@ -2,6 +2,8 @@ package az.pekstudios.pekseries.feature.detail
 
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
@@ -31,7 +33,7 @@ class DetailViewModelTest {
         shows.episodesResult = PekResult.Success(listOf(TestData.episode()))
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         val state = vm.uiState.value
         assertThat(state.details?.title).isEqualTo("Dark")
@@ -42,12 +44,12 @@ class DetailViewModelTest {
 
     /** A push carries the TVMaze id, so it has to be translated first. */
     @Test
-    fun `a tvmaze-prefixed id is resolved to a TMDB id first`() = runTest {
-        shows.tmdbIdResult = PekResult.Success("555")
+    fun `a TVMaze id is resolved to a TMDB id first`() = runTest {
+        shows.tmdbIdResult = PekResult.Success(TmdbId("555"))
         shows.detailsResult = PekResult.Success(TestData.details(title = "From Push"))
         val vm = viewModel()
 
-        vm.loadEpisodes("tvmaze_42")
+        vm.loadEpisodes(TvMazeId("42"))
 
         assertThat(vm.uiState.value.details?.title).isEqualTo("From Push")
     }
@@ -57,7 +59,7 @@ class DetailViewModelTest {
         shows.tmdbIdResult = PekResult.Failure(DataError.NotFound)
         val vm = viewModel()
 
-        vm.loadEpisodes("tvmaze_unknown")
+        vm.loadEpisodes(TvMazeId("unknown"))
 
         assertThat(vm.uiState.value.isLoading).isFalse()
         assertThat(vm.uiState.value.error).isEqualTo(DataError.NotFound)
@@ -68,7 +70,7 @@ class DetailViewModelTest {
         shows.detailsResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         assertThat(vm.uiState.value.error).isEqualTo(DataError.Network)
         assertThat(vm.uiState.value.isLoading).isFalse()
@@ -81,7 +83,7 @@ class DetailViewModelTest {
         shows.tvMazeIdResult = PekResult.Failure(DataError.NotFound)
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         assertThat(vm.uiState.value.details?.title).isEqualTo("Obscure")
         assertThat(vm.uiState.value.cannotSubscribe).isTrue()
@@ -95,7 +97,7 @@ class DetailViewModelTest {
         holdServer()
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         val state = vm.uiState.value
         assertThat(state.details?.title).isEqualTo("Saved")
@@ -107,11 +109,11 @@ class DetailViewModelTest {
     @Test
     fun `a show opened from a push is shown from saved data too`() = runTest {
         givenSaved()
-        shows.savedTmdbIdResult = PekResult.Success("123")
+        shows.savedTmdbIdResult = PekResult.Success(TmdbId("123"))
         holdServer()
         val vm = viewModel()
 
-        vm.loadEpisodes("tvmaze_1")
+        vm.loadEpisodes(TvMazeId("1"))
 
         assertThat(vm.uiState.value.details?.title).isEqualTo("Saved")
         assertThat(vm.uiState.value.episodes).hasSize(1)
@@ -125,7 +127,7 @@ class DetailViewModelTest {
         subscriptions.isSubscribedResult = PekResult.Success(false)
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         val state = vm.uiState.value
         assertThat(state.details?.title).isEqualTo("New")
@@ -141,7 +143,7 @@ class DetailViewModelTest {
         shows.detailsResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         val state = vm.uiState.value
         assertThat(state.details?.title).isEqualTo("Saved")
@@ -157,7 +159,7 @@ class DetailViewModelTest {
         shows.episodesResult = PekResult.Failure(DataError.RateLimited)
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         assertThat(vm.uiState.value.episodes).hasSize(1)
         assertThat(vm.uiState.value.updateFailed).isTrue()
@@ -170,7 +172,7 @@ class DetailViewModelTest {
         shows.tvMazeIdResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
         assertThat(vm.uiState.value.cannotSubscribe).isFalse()
 
         answer.complete(Unit)
@@ -186,7 +188,7 @@ class DetailViewModelTest {
         val answer = holdServer()
         val vm = viewModel()
 
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
         assertThat(vm.uiState.value.canSubscribe).isFalse()
 
         answer.complete(Unit)
@@ -198,7 +200,7 @@ class DetailViewModelTest {
         network.isOnline.value = false
         shows.detailsResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         shows.detailsResult = PekResult.Success(TestData.details(title = "New"))
         network.isOnline.value = true
@@ -211,7 +213,7 @@ class DetailViewModelTest {
     fun `an up to date show is not loaded again when the connection is back`() = runTest {
         shows.detailsResult = PekResult.Success(TestData.details(title = "First"))
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         shows.detailsResult = PekResult.Success(TestData.details(title = "Second"))
         network.isOnline.value = false
@@ -224,7 +226,7 @@ class DetailViewModelTest {
     fun `retry loads the show again`() = runTest {
         shows.detailsResult = PekResult.Failure(DataError.Server)
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         shows.detailsResult = PekResult.Success(TestData.details(title = "New"))
         vm.retry()
@@ -237,10 +239,10 @@ class DetailViewModelTest {
     fun `the show on screen stays while it is asked for again`() = runTest {
         shows.detailsResult = PekResult.Success(TestData.details(title = "Dark"))
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         holdServer()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         assertThat(vm.uiState.value.details?.title).isEqualTo("Dark")
     }
@@ -252,7 +254,7 @@ class DetailViewModelTest {
         subscriptions.toggleResult = PekResult.Success(false)
         val answer = holdServer()
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
         assertThat(subscriptions.toggleCount).isEqualTo(0)
@@ -270,7 +272,7 @@ class DetailViewModelTest {
         subscriptions.isSubscribedResult = PekResult.Success(true)
         val answer = holdServer()
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
         answer.complete(Unit)
@@ -284,7 +286,7 @@ class DetailViewModelTest {
         val answer = CompletableDeferred<Unit>()
         subscriptions.beforeToggle = { answer.await() }
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
         vm.toggleSubscription()
@@ -299,12 +301,12 @@ class DetailViewModelTest {
         subscriptions.isSubscribedResult = PekResult.Success(false)
         subscriptions.toggleResult = PekResult.Success(true)
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
 
         assertThat(vm.uiState.value.isSubscribed).isTrue()
-        assertThat(subscriptions.lastToggle).isEqualTo("1" to "123")
+        assertThat(subscriptions.lastToggle).isEqualTo(TvMazeId("1") to TmdbId("123"))
     }
 
     @Test
@@ -313,7 +315,7 @@ class DetailViewModelTest {
         subscriptions.isSubscribedResult = PekResult.Success(false)
         subscriptions.toggleResult = PekResult.Failure(DataError.Unauthenticated)
         val vm = viewModel()
-        vm.loadEpisodes("123")
+        vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
 
@@ -332,8 +334,8 @@ class DetailViewModelTest {
 
     private fun givenSaved() {
         shows.savedDetailsResult = PekResult.Success(TestData.details(title = "Saved"))
-        shows.savedTvMazeIdResult = PekResult.Success("1")
-        shows.savedEpisodesById["1"] = listOf(TestData.episode())
+        shows.savedTvMazeIdResult = PekResult.Success(TvMazeId("1"))
+        shows.savedEpisodesById[TvMazeId("1")] = listOf(TestData.episode())
         subscriptions.savedIsSubscribedResult = PekResult.Success(true)
     }
 

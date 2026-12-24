@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
 import az.pekstudios.pekseries.core.work.PekDeepLink
 import com.google.firebase.messaging.FirebaseMessaging
@@ -21,7 +22,7 @@ import timber.log.Timber
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val pendingShowId = MutableStateFlow<String?>(null)
+    private val pendingShowId = MutableStateFlow<ShowId?>(null)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -63,15 +64,15 @@ class MainActivity : ComponentActivity() {
      * and the plain "showId" extra that FCM attaches when it auto-displays a
      * notification-payload message.
      */
-    private fun Intent.extractShowId(): String? {
+    private fun Intent.extractShowId(): ShowId? {
         val fromUri = data
             ?.takeIf { it.scheme == PekDeepLink.SCHEME && it.host == PekDeepLink.HOST_SHOW }
             ?.lastPathSegment
 
-        val tvMazeId = fromUri?.takeIf { it.isNotBlank() }
+        val text = fromUri?.takeIf { it.isNotBlank() }
             ?: getStringExtra(EXTRA_SHOW_ID)?.takeIf { it.isNotBlank() }
 
-        return tvMazeId?.let(PekDeepLink::detailId)
+        return text?.let(PekDeepLink::showId)
     }
 
     /** Prints the token so a test push can be sent from the Firebase console. */

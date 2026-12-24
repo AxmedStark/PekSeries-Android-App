@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.core.data.mapper
 
+import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.network.remote.TmdbExternalIdsDto
 import az.pekstudios.pekseries.core.network.remote.TmdbGenreDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
@@ -47,7 +48,7 @@ class ShowMappersTest {
 
         val show = dto.toShow(isNew = true, isSubscribed = true)
 
-        assertThat(show.id).isEqualTo("99")
+        assertThat(show.id).isEqualTo(TmdbId("99"))
         assertThat(show.title).isEqualTo("Severance")
         assertThat(show.episode).isEqualTo("Premiere: 18-02-2022")
         assertThat(show.time).isEqualTo("Rating: ★ 8.7")
@@ -91,7 +92,7 @@ class ShowMappersTest {
 
         val details = dto.toShowDetails()
 
-        assertThat(details.id).isEqualTo("7")
+        assertThat(details.id).isEqualTo(TmdbId("7"))
         assertThat(details.genres).containsExactly("Drama", "Mystery").inOrder()
         assertThat(details.imdbId).isEqualTo("tt5753856")
         assertThat(details.tvdbId).isEqualTo(70523)

@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.theme.*
 import az.pekstudios.pekseries.feature.auth.LoginScreen
 import az.pekstudios.pekseries.feature.auth.LoginViewModel
@@ -32,7 +33,7 @@ import az.pekstudios.pekseries.feature.watchlist.WatchListScreen
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
-fun PekSeriesApp(pendingShowId: StateFlow<String?>, onShowIdHandled: () -> Unit) {
+fun PekSeriesApp(pendingShowId: StateFlow<ShowId?>, onShowIdHandled: () -> Unit) {
     val loginViewModel: LoginViewModel = hiltViewModel()
     val isLoggedIn by loginViewModel.isUserLoggedIn.collectAsStateWithLifecycle()
     val showId by pendingShowId.collectAsStateWithLifecycle()
@@ -43,8 +44,8 @@ fun PekSeriesApp(pendingShowId: StateFlow<String?>, onShowIdHandled: () -> Unit)
         // Held rather than dropped while signed out: a push tapped on the login
         // screen still lands on the right show once the user gets in.
         LaunchedEffect(showId) {
-            showId?.takeIf { it.isNotBlank() }?.let { id ->
-                navController.navigate("detail/$id") {
+            showId?.let { id ->
+                navController.navigate("detail/${id.key}") {
                     launchSingleTop = true
                 }
                 onShowIdHandled()
@@ -55,7 +56,7 @@ fun PekSeriesApp(pendingShowId: StateFlow<String?>, onShowIdHandled: () -> Unit)
             composable("main") {
                 PekSeriesMainContent(
                     onLogout = loginViewModel::logout,
-                    onNavigateToDetail = { showId -> navController.navigate("detail/$showId") },
+                    onNavigateToDetail = { id -> navController.navigate("detail/${id.key}") },
                     onNavigateToNotifications = { navController.navigate("notifications") },
                 )
             }
@@ -67,9 +68,9 @@ fun PekSeriesApp(pendingShowId: StateFlow<String?>, onShowIdHandled: () -> Unit)
             }
 
             composable("detail/{showId}") { backStackEntry ->
-                val showId = backStackEntry.arguments?.getString("showId") ?: ""
+                val key = backStackEntry.arguments?.getString("showId").orEmpty()
                 DetailScreen(
-                    showId = showId,
+                    showId = ShowId.fromKey(key),
                     onBackClick = { navController.popBackStack() },
                 )
             }
@@ -85,7 +86,7 @@ private const val PROFILE_TAB_INDEX = 3
 @Composable
 fun PekSeriesMainContent(
     onLogout: () -> Unit,
-    onNavigateToDetail: (String) -> Unit,
+    onNavigateToDetail: (ShowId) -> Unit,
     onNavigateToNotifications: () -> Unit,
 ) {
     var selectedScreen by rememberSaveable { mutableIntStateOf(0) }

@@ -3,6 +3,7 @@ package az.pekstudios.pekseries.feature.profile
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.usecase.GetWatchStatsUseCase
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
@@ -27,8 +28,8 @@ class ProfileViewModelTest {
 
     @Test
     fun `loads watch stats on construction`() = runTest {
-        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1"))
-        shows.episodesById["1"] = listOf(TestData.episode("1", runtime = 60))
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf(TvMazeId("1")))
+        shows.episodesById[TvMazeId("1")] = listOf(TestData.episode("1", runtime = 60))
 
         val state = viewModel().uiState.value
 
@@ -53,7 +54,7 @@ class ProfileViewModelTest {
         givenSavedStats()
         val server = CompletableDeferred<Unit>()
         subscriptions.beforeSubscribedIds = { server.await() }
-        subscriptions.subscribedIdsResult = PekResult.Success(setOf("1", "2"))
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf(TvMazeId("1"), TvMazeId("2")))
 
         val vm = viewModel()
 
@@ -77,8 +78,8 @@ class ProfileViewModelTest {
     }
 
     private fun givenSavedStats() {
-        subscriptions.savedIdsResult = PekResult.Success(setOf("1"))
-        shows.savedEpisodesById["1"] = listOf(TestData.episode("1", runtime = 60))
+        subscriptions.savedIdsResult = PekResult.Success(setOf(TvMazeId("1")))
+        shows.savedEpisodesById[TvMazeId("1")] = listOf(TestData.episode("1", runtime = 60))
     }
 
     @Test

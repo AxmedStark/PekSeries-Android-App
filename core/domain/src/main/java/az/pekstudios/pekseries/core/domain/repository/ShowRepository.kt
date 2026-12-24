@@ -4,6 +4,8 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 
 /**
  * Read-only catalogue data, sourced from TMDB and TVMaze.
@@ -24,16 +26,16 @@ interface ShowRepository {
 
     suspend fun search(query: String): PekResult<List<Show>>
 
-    suspend fun getShowDetails(tmdbId: String, savedOnly: Boolean = false): PekResult<ShowDetails>
+    suspend fun getShowDetails(tmdbId: TmdbId, savedOnly: Boolean = false): PekResult<ShowDetails>
 
-    suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean = false): PekResult<List<Episode>>
+    suspend fun getEpisodes(tvMazeId: TvMazeId, savedOnly: Boolean = false): PekResult<List<Episode>>
 
     /**
      * TMDB and TVMaze use different ids, and only TVMaze exposes an episode
      * schedule, so a TMDB id has to be translated before episodes or
      * subscriptions are available.
      */
-    suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean = false): PekResult<String>
+    suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean = false): PekResult<TvMazeId>
 
-    suspend fun findTmdbId(tvMazeId: String, savedOnly: Boolean = false): PekResult<String>
+    suspend fun findTmdbId(tvMazeId: TvMazeId, savedOnly: Boolean = false): PekResult<TmdbId>
 }

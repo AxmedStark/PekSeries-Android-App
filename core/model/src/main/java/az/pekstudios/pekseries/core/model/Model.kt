@@ -1,7 +1,7 @@
 package az.pekstudios.pekseries.core.model
 
 data class Show(
-    val id: String,
+    val id: ShowId,
     val title: String,
     val episode: String? = null,
     val time: String? = null,
@@ -63,7 +63,7 @@ data class TvMazeEpisodeDto(
  * wire DTO reaches the UI.
  */
 data class ShowDetails(
-    val id: String,
+    val id: TmdbId,
     val title: String,
     val overview: String?,
     val rating: Double?,
