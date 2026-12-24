@@ -119,6 +119,9 @@ Each screen maps the result into an explicit UI state — `Loading` / `Success` 
 `Empty` / `Error` — and `DataError.toUserMessage()` in `:core:ui` is the single
 place that turns an error into user-facing copy.
 
+An `Unknown` failure is logged as an error, so release builds report it to
+Crashlytics. The other failures are expected and logged as warnings.
+
 `RateLimited` is called out because TVMaze returns 429 aggressively when
 requests are not batched.
 

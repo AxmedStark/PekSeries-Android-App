@@ -2,6 +2,7 @@ package az.pekstudios.pekseries
 
 import android.app.Application
 import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import javax.inject.Inject
@@ -17,6 +18,9 @@ class PekApplication : Application() {
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
+        } else {
+            val crashlytics = FirebaseCrashlytics.getInstance()
+            Timber.plant(CrashReportingTree(addNote = crashlytics::log, report = crashlytics::recordException))
         }
 
         // FCM topic subscriptions are bound to the registration token, so a

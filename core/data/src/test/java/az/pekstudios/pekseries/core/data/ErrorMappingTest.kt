@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.core.data
 
+import android.util.Log
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import com.google.common.truth.Truth.assertThat
@@ -12,6 +13,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
+import timber.log.Timber
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -74,5 +76,24 @@ class ErrorMappingTest {
     @Test(expected = CancellationException::class)
     fun `runCatchingData rethrows cancellation instead of converting it`() = runTest {
         runCatchingData<Int>("test") { throw CancellationException("cancelled") }
+    }
+
+    @Test
+    fun `only an unexpected failure is logged as an error`() = runTest {
+        val priorities = mutableListOf<Int>()
+        val tree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                priorities += priority
+            }
+        }
+        Timber.plant(tree)
+        try {
+            runCatchingData<Int>("test") { throw IOException("offline") }
+            runCatchingData<Int>("test") { error("unexpected") }
+        } finally {
+            Timber.uproot(tree)
+        }
+
+        assertThat(priorities).containsExactly(Log.WARN, Log.ERROR).inOrder()
     }
 }

@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.24] - 2026-12-24
+### Added
+- **Crash Reports:** Release builds send crashes and unexpected errors to Firebase Crashlytics. Debug builds send nothing, and expected failures, such as being offline, are not reported.
+
 ## [1.11.23] - 2026-12-24
 ### Security
 - **Push Job Packages:** Updated `@fastify/busboy`, `protobufjs` and `semver`, which had known security holes. They come in through the Firebase libraries.

@@ -168,7 +168,17 @@ workflow by hand to choose another. Production goes to 10% of users first unless
 you choose another share. Raise it in Play Console once the release looks healthy.
 
 The `mapping.txt` is uploaded to Play alongside the bundle so crash reports are
-deobfuscated, and kept as a build artifact for 90 days.
+deobfuscated, and kept as a build artifact for 90 days. Crashlytics gets its own
+copy during the build.
+
+## Crash reports
+
+Release builds send crashes to Firebase Crashlytics, together with errors logged
+through `Timber.e` with an exception. Warnings are added to the next report as
+notes. Debug builds send nothing, see `app/src/debug/AndroidManifest.xml`.
+
+A release built by hand does not upload its `mapping.txt`, so its crashes are not
+readable. Add `-Ppekseries.uploadCrashMapping=true` if you need them to be.
 
 ## Cloud Functions
 
