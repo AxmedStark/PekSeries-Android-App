@@ -5,6 +5,7 @@ import az.pekstudios.pekseries.core.domain.getOrDefault
 import az.pekstudios.pekseries.core.domain.map
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
+import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
 import az.pekstudios.pekseries.core.model.WatchStats
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -50,7 +51,6 @@ class GetWatchStatsUseCase @Inject constructor(
         }
 
     private companion object {
-        const val TVMAZE_ID_PREFIX = "tvmaze_"
         const val DEFAULT_RUNTIME_MINUTES = 45
     }
 }

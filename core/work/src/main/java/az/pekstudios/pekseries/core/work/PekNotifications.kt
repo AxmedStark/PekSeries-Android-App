@@ -1,5 +1,7 @@
 package az.pekstudios.pekseries.core.work
 
+import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
+
 /**
  * Deep-link contract shared between the notification builder and the app's
  * navigation graph.
@@ -16,6 +18,13 @@ object PekDeepLink {
     fun showUri(showId: String): String = "$SCHEME://$HOST_SHOW/$showId"
 
     const val SHOW_URI_PATTERN = "$SCHEME://$HOST_SHOW/{showId}"
+
+    /**
+     * The id the detail screen expects for a show opened from a push. The Cloud
+     * Function sends the bare TVMaze id, which the screen would read as TMDB.
+     */
+    fun detailId(tvMazeId: String): String =
+        TVMAZE_ID_PREFIX + tvMazeId.removePrefix(TVMAZE_ID_PREFIX)
 }
 
 object PekNotificationChannels {

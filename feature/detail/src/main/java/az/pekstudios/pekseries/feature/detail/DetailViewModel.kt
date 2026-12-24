@@ -10,6 +10,7 @@ import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.ShowDetails
+import az.pekstudios.pekseries.core.model.TVMAZE_ID_PREFIX
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +27,6 @@ data class DetailUiState(
     val canSubscribe: Boolean = false,
     val error: DataError? = null,
 )
-
-private const val TVMAZE_ID_PREFIX = "tvmaze_"
 
 @HiltViewModel
 class DetailViewModel @Inject constructor(
