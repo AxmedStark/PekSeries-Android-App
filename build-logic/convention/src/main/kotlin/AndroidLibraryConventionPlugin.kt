@@ -1,4 +1,5 @@
 import az.pekstudios.pekseries.buildlogic.PekBuildConfig
+import az.pekstudios.pekseries.buildlogic.configureCoverage
 import az.pekstudios.pekseries.buildlogic.configureKotlinAndroid
 import az.pekstudios.pekseries.buildlogic.library
 import az.pekstudios.pekseries.buildlogic.libs
@@ -11,6 +12,7 @@ import org.gradle.kotlin.dsl.dependencies
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.library")
+        configureCoverage(androidVariant = "debug")
 
         extensions.configure<LibraryExtension> {
             configureKotlinAndroid(this)

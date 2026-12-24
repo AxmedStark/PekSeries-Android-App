@@ -112,6 +112,13 @@ jobs:
         id: unit_tests
         run: ./gradlew test
 
+      # Reuses the test results from the step above. Fails under the minimum set
+      # in build.gradle.kts and shows the number on the run's summary page.
+      - name: Test coverage
+        run: |
+          ./gradlew -q :koverLogCoverage | tee -a "$GITHUB_STEP_SUMMARY"
+          ./gradlew :koverVerifyCoverage
+
       - name: Lint
         run: ./gradlew lintDevDebug
 

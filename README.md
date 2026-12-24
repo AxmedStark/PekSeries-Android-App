@@ -95,6 +95,7 @@ Also gitignored: `google-services.json`, `firebase-key.json`, `*.jks`.
 ./gradlew assembleDevDebug          # build for development
 ./gradlew test                      # all unit tests
 ./gradlew lintDevDebug              # lint
+./gradlew :koverHtmlReportCoverage  # test coverage, opens from build/reports/kover/htmlCoverage
 ./gradlew detekt                    # Kotlin code checks, rules in config/detekt
 ./gradlew spotlessApply             # format the code, rules in .editorconfig
 ./gradlew assembleProdRelease       # minified release build

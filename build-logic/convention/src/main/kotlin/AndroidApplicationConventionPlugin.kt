@@ -1,5 +1,6 @@
 import az.pekstudios.pekseries.buildlogic.PekBuildConfig
 import az.pekstudios.pekseries.buildlogic.RELEASE_SIGNING_CONFIG
+import az.pekstudios.pekseries.buildlogic.configureCoverage
 import az.pekstudios.pekseries.buildlogic.configureFlavors
 import az.pekstudios.pekseries.buildlogic.configureKotlinAndroid
 import az.pekstudios.pekseries.buildlogic.configureReleaseSigning
@@ -12,6 +13,7 @@ import org.gradle.kotlin.dsl.configure
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.application")
+        configureCoverage(androidVariant = "devDebug")
 
         val appVersion = readAppVersion()
 
