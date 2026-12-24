@@ -1,0 +1,152 @@
+const { test, beforeEach, afterEach, mock } = require("node:test");
+const assert = require("node:assert/strict");
+const { notifyNewEpisodes } = require("../episodes");
+
+const SCHEDULED = "2026-12-24T20:00:00Z";
+
+beforeEach(() => {
+    mock.timers.enable({ apis: ["Date"], now: new Date(SCHEDULED) });
+    ["log", "warn", "error"].forEach((level) => mock.method(console, level, () => {}));
+});
+afterEach(() => {
+    mock.timers.reset();
+    mock.restoreAll();
+});
+
+const tvEpisode = (id, airstamp, extra = {}) => ({
+    id, airstamp, season: 1, number: 2, name: "Pilot", show: { id: id * 10, name: `Show ${id}` }, ...extra,
+});
+const webEpisode = (id, airstamp) => {
+    const { show, ...ep } = tvEpisode(id, airstamp);
+    return { ...ep, _embedded: { show } };
+};
+
+/** Answers like TVMaze: no country means US, no date means today in New York. */
+function tvMaze({ tv = {}, web = {}, failing = () => false }) {
+    const calls = [];
+    const fetch = async (address) => {
+        const url = new URL(address);
+        calls.push(url);
+        if (failing(url, calls)) {
+            return { ok: false, status: 429, json: async () => ({ name: "Too Many Requests" }) };
+        }
+        const date = url.searchParams.get("date") ||
+            new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+        const key = `${url.searchParams.get("country") || "US"} ${date}`;
+        const body = url.pathname === "/schedule/web" ? web[date] : tv[key];
+        return { ok: true, status: 200, json: async () => body || [] };
+    };
+    return { fetch, calls };
+}
+
+async function run(source, { scheduleTime = SCHEDULED, send } = {}) {
+    const messages = [];
+    const { fetch } = tvMaze(source);
+    const sent = await notifyNewEpisodes({
+        scheduleTime,
+        fetch,
+        send: send || (async (message) => { messages.push(message); }),
+        wait: async () => {},
+    });
+    return { sent, messages, topics: messages.map((m) => m.topic) };
+}
+
+test("sends a push for TV and streaming episodes", async () => {
+    const { sent, topics } = await run({
+        tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")] },
+        web: { "2026-12-24": [webEpisode(2, "2026-12-24T19:45:00+00:00")] },
+    });
+    assert.equal(sent, 2);
+    assert.deepEqual(topics, ["show_10", "show_20"]);
+});
+
+test("an episode on the hour is sent once across two runs", async () => {
+    const source = { tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-24T20:00:00+00:00")] } };
+    const first = await run(source);
+    mock.timers.setTime(new Date("2026-12-24T21:00:00Z").getTime());
+    const second = await run(source, { scheduleTime: "2026-12-24T21:00:00Z" });
+    assert.equal(first.sent + second.sent, 1);
+    assert.equal(first.sent, 1);
+});
+
+test("a run that starts late still covers its whole hour", async () => {
+    mock.timers.setTime(new Date("2026-12-24T20:04:00Z").getTime());
+    const { topics } = await run({
+        tv: { "US 2026-12-24": [
+            tvEpisode(1, "2026-12-24T19:02:00+00:00"),
+            tvEpisode(2, "2026-12-24T20:03:00+00:00"),
+        ] },
+    });
+    assert.deepEqual(topics, ["show_10"]);
+});
+
+test("a late US show is found after the date changes in New York", async () => {
+    mock.timers.setTime(new Date("2026-12-25T05:00:00Z").getTime());
+    const { topics } = await run(
+        { tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-25T04:30:00+00:00")] } },
+        { scheduleTime: "2026-12-25T05:00:00Z" },
+    );
+    assert.deepEqual(topics, ["show_10"]);
+});
+
+test("TV shows from other countries are sent", async () => {
+    const { topics } = await run({
+        tv: { "GB 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")] },
+    });
+    assert.deepEqual(topics, ["show_10"]);
+});
+
+test("an episode listed in two schedules is sent once", async () => {
+    const { sent } = await run({
+        tv: {
+            "US 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")],
+            "CA 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")],
+        },
+        web: { "2026-12-24": [webEpisode(1, "2026-12-24T19:30:00+00:00")] },
+    });
+    assert.equal(sent, 1);
+});
+
+test("the text has no server time and names a special as one", async () => {
+    const { messages } = await run({
+        tv: { "US 2026-12-24": [
+            tvEpisode(1, "2026-12-24T19:30:00+00:00"),
+            tvEpisode(2, "2026-12-24T19:30:00+00:00", { number: null, name: "Christmas" }),
+        ] },
+    });
+    assert.deepEqual(messages.map((m) => m.data.body), ["S1 E2 - Pilot", "S1 Special - Christmas"]);
+});
+
+test("a rate limited request is tried again", async () => {
+    let refused = 0;
+    const { sent } = await run({
+        tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")] },
+        failing: (url) => url.pathname === "/schedule" && refused++ < 1,
+    });
+    assert.equal(sent, 1);
+});
+
+test("one schedule that stays down does not stop the others", async () => {
+    const { topics } = await run({
+        web: { "2026-12-24": [webEpisode(2, "2026-12-24T19:45:00+00:00")] },
+        failing: (url) => url.pathname === "/schedule",
+    });
+    assert.deepEqual(topics, ["show_20"]);
+});
+
+test("the run fails when every schedule is down", async () => {
+    await assert.rejects(run({ failing: () => true }), /TVMaze/);
+});
+
+test("one failed send does not stop the rest", async () => {
+    const delivered = [];
+    const { sent } = await run(
+        { tv: { "US 2026-12-24": [1, 2].map((id) => tvEpisode(id, "2026-12-24T19:30:00+00:00")) } },
+        { send: async ({ topic }) => {
+            if (topic === "show_10") throw new Error("bad topic");
+            delivered.push(topic);
+        } },
+    );
+    assert.equal(sent, 1);
+    assert.deepEqual(delivered, ["show_20"]);
+});

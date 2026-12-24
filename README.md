@@ -152,12 +152,15 @@ deobfuscated, and kept as a build artifact for 90 days.
 
 ## Cloud Functions
 
-The push backend lives in `functions/`. `checkNewEpisodes` polls the TVMaze
-schedule hourly and sends a high-priority data message to the `show_{id}` topic
-for any episode that just aired.
+The push backend lives in `functions/`. `checkNewEpisodes` runs on the hour,
+reads the TVMaze schedules and sends a high-priority data message to the
+`show_{id}` topic for every episode of the last hour. TVMaze lists TV per
+country, so only the countries in `TV_COUNTRIES` (`functions/episodes.js`) are
+covered; streaming is worldwide.
 
 ```bash
 cd functions && npm install
+npm test
 firebase deploy --only functions
 ```
 
