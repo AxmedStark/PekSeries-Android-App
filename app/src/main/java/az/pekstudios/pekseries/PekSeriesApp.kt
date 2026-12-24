@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -54,9 +53,8 @@ fun PekSeriesApp(pendingShowId: StateFlow<String?>, onShowIdHandled: () -> Unit)
 
         NavHost(navController = navController, startDestination = "main") {
             composable("main") {
-                val context = LocalContext.current
                 PekSeriesMainContent(
-                    onLogout = { loginViewModel.logout(context) },
+                    onLogout = loginViewModel::logout,
                     onNavigateToDetail = { showId -> navController.navigate("detail/$showId") },
                     onNavigateToNotifications = { navController.navigate("notifications") },
                 )

@@ -1,8 +1,5 @@
 package az.pekstudios.pekseries.feature.auth
 
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,9 +28,6 @@ import az.pekstudios.pekseries.core.ui.component.toUserMessage
 import az.pekstudios.pekseries.core.ui.theme.DarkBg
 import az.pekstudios.pekseries.core.ui.theme.PekYellow
 import az.pekstudios.pekseries.core.ui.theme.Primary
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
 
 @Composable
 fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
@@ -42,37 +35,6 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
     val isRegisterMode = uiState.mode == AuthMode.Register
     var passwordVisible by remember { mutableStateOf(false) }
     val context = LocalContext.current
-
-    val token = stringResource(R.string.default_web_client_id)
-
-    val gso = remember {
-        GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(token)
-            .requestEmail()
-            .build()
-    }
-
-    val googleSignInClient = remember {
-        GoogleSignIn.getClient(context, gso)
-    }
-
-    val googleSignInLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-        try {
-            val account = task.getResult(ApiException::class.java)
-            account.idToken?.let { idToken ->
-                loginViewModel.signInWithGoogle(idToken)
-            }
-        } catch (e: ApiException) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.google_sign_in_failed, e.statusCode),
-                Toast.LENGTH_LONG,
-            ).show()
-        }
-    }
 
     Box(
         modifier = Modifier
@@ -227,7 +189,7 @@ fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
             Spacer(modifier = Modifier.height(24.dp))
 
             OutlinedButton(
-                onClick = { googleSignInLauncher.launch(googleSignInClient.signInIntent) },
+                onClick = { loginViewModel.signInWithGoogle(context) },
                 enabled = !uiState.isSubmitting,
                 modifier = Modifier
                     .fillMaxWidth()

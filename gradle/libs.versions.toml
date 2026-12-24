@@ -15,6 +15,7 @@ ktlint = "1.8.0"
 activityCompose = "1.8.0"
 composeBom = "2026.09.00"
 coreKtx = "1.20.0"
+credentials = "1.6.0"
 datastore = "1.1.1"
 hiltNavigationCompose = "1.4.0"
 lifecycleRuntimeKtx = "2.6.1"
@@ -25,7 +26,7 @@ room = "2.8.5"
 
 # Google / Firebase
 firebaseBom = "35.3.0"
-playServicesAuth = "21.5.1"
+googleId = "1.2.1"
 
 # Networking
 okhttp = "5.5.1"
@@ -67,6 +68,11 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 
+# --- Credential Manager: "Sign in with Google" ---
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+google-id = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleId" }
+
 # --- DataStore ---
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 
@@ -100,7 +106,6 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
-play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 
 # --- Networking ---
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }

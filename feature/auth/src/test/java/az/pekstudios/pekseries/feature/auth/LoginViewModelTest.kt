@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.feature.auth
 
+import android.content.Context
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.Validation
@@ -8,6 +9,8 @@ import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepositor
 import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
+import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +24,10 @@ class LoginViewModelTest {
     private val subscriptions = FakeSubscriptionRepository()
     private val profile = FakeUserProfileRepository()
 
-    private fun viewModel() = LoginViewModel(auth, subscriptions, profile)
+    private val googleAccounts = FakeGoogleAccountPicker()
+    private val activity = mockk<Context>()
+
+    private fun viewModel() = LoginViewModel(auth, subscriptions, profile, googleAccounts)
 
     @Test
     fun `a malformed email is rejected before any network call`() = runTest {
@@ -163,5 +169,97 @@ class LoginViewModelTest {
         vm.onEmailChange("user@example.com")
         vm.onPasswordChange("password123")
         assertThat(vm.uiState.value.canSubmit).isTrue()
+    }
+
+    @Test
+    fun `the token of the chosen Google account signs in and re-syncs FCM topics`() = runTest {
+        googleAccounts.result = PekResult.Success("token-1")
+        val vm = viewModel()
+
+        vm.signInWithGoogle(activity)
+
+        assertThat(auth.googleCalls).containsExactly("token-1")
+        assertThat(subscriptions.syncTopicsCallCount).isEqualTo(1)
+        assertThat(vm.uiState.value.isSubmitting).isFalse()
+    }
+
+    @Test
+    fun `closing the Google picker leaves the login screen as it was`() = runTest {
+        googleAccounts.result = PekResult.Success(null)
+        val vm = viewModel()
+        vm.onEmailChange("user@example.com")
+        val before = vm.uiState.value
+
+        vm.signInWithGoogle(activity)
+
+        assertThat(googleAccounts.pickCount).isEqualTo(1)
+        assertThat(auth.googleCalls).isEmpty()
+        assertThat(vm.uiState.value).isEqualTo(before)
+    }
+
+    @Test
+    fun `a failure of the Google picker is shown`() = runTest {
+        googleAccounts.result = PekResult.Failure(DataError.Auth.GoogleUnavailable)
+        val vm = viewModel()
+
+        vm.signInWithGoogle(activity)
+
+        assertThat(vm.uiState.value.error).isEqualTo(DataError.Auth.GoogleUnavailable)
+        assertThat(vm.uiState.value.isSubmitting).isFalse()
+        assertThat(auth.googleCalls).isEmpty()
+    }
+
+    @Test
+    fun `a refused Google sign-in is shown`() = runTest {
+        googleAccounts.result = PekResult.Success("token-1")
+        auth.googleResult = PekResult.Failure(DataError.Network)
+        val vm = viewModel()
+
+        vm.signInWithGoogle(activity)
+
+        assertThat(vm.uiState.value.error).isEqualTo(DataError.Network)
+        assertThat(vm.uiState.value.isSubmitting).isFalse()
+    }
+
+    @Test
+    fun `the buttons are off while the Google picker is open`() = runTest {
+        googleAccounts.closed = CompletableDeferred()
+        val vm = viewModel()
+
+        vm.signInWithGoogle(activity)
+        assertThat(vm.uiState.value.isSubmitting).isTrue()
+
+        googleAccounts.closed?.complete(Unit)
+        assertThat(vm.uiState.value.isSubmitting).isFalse()
+    }
+
+    /** Otherwise the next person on this phone could be signed in with the last account. */
+    @Test
+    fun `signing out forgets the Google account and the local profile`() = runTest {
+        auth.setSignedIn(true)
+        val vm = viewModel()
+
+        vm.logout()
+
+        assertThat(auth.signOutCallCount).isEqualTo(1)
+        assertThat(googleAccounts.forgetCount).isEqualTo(1)
+        assertThat(profile.clearCallCount).isEqualTo(1)
+    }
+
+    private class FakeGoogleAccountPicker : GoogleAccountPicker {
+        var result: PekResult<String?> = PekResult.Success(null)
+        var closed: CompletableDeferred<Unit>? = null
+        var pickCount = 0
+        var forgetCount = 0
+
+        override suspend fun pickIdToken(activityContext: Context): PekResult<String?> {
+            pickCount++
+            closed?.await()
+            return result
+        }
+
+        override suspend fun forgetAccount() {
+            forgetCount++
+        }
     }
 }
