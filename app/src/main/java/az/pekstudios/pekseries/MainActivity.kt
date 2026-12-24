@@ -36,10 +36,11 @@ class MainActivity : ComponentActivity() {
         logFcmTokenInDebug()
 
         enableEdgeToEdge()
+        val showIds = pendingShowId.asStateFlow()
         setContent {
             PekSeriesTheme {
                 PekSeriesApp(
-                    pendingShowId = pendingShowId.asStateFlow(),
+                    pendingShowId = showIds,
                     onShowIdHandled = { pendingShowId.value = null },
                 )
             }
