@@ -29,6 +29,10 @@ gradlePlugin {
             id = "pekseries.android.application.compose"
             implementationClass = "AndroidApplicationComposeConventionPlugin"
         }
+        register("androidBenchmark") {
+            id = "pekseries.android.benchmark"
+            implementationClass = "AndroidBenchmarkConventionPlugin"
+        }
         register("androidLibrary") {
             id = "pekseries.android.library"
             implementationClass = "AndroidLibraryConventionPlugin"

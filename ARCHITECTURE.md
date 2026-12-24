@@ -70,6 +70,7 @@ graph TD
 | `:core:ui` | Theme plus shared Composables (`PekLoadingView`, `PekErrorView`, `PekEmptyView`). |
 | `:core:work` | FCM service and the deep-link contract. |
 | `:core:testing` | Fakes, test data and `MainDispatcherRule`, shared by every test. |
+| `:benchmark` | Measures the installed app from the outside. Ships nothing. |
 | `:feature:*` | One screen each: Composable + ViewModel. Depends on `:core:domain`, never on `:core:data`. |
 
 ## The rules
@@ -145,8 +146,8 @@ dependencies {
 }
 ```
 
-Available: `pekseries.android.{application, application.compose, library,
-library.compose, feature, hilt, room, firebase}`.
+Available: `pekseries.android.{application, application.compose, benchmark,
+library, library.compose, feature, hilt, room, firebase}`.
 
 > **AGP 9 note.** `CommonExtension` lost both its generics and its
 > `defaultConfig { }` Action overloads. The widely-copied Now-in-Android

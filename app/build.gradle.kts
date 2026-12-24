@@ -13,9 +13,9 @@ android {
     namespace = "az.pekstudios.pekseries"
 
     buildTypes {
-        release {
-            // Only release.yml turns this on. Any other release build only checks
-            // R8, often with the placeholder Firebase config, and must not upload.
+        // Only release.yml turns this on. Any other minified build only checks or
+        // measures, often with the placeholder Firebase config, and must not upload.
+        matching { it.name in setOf("release", "benchmark") }.configureEach {
             configure<CrashlyticsExtension> {
                 mappingFileUploadEnabled = providers
                     .gradleProperty("pekseries.uploadCrashMapping")

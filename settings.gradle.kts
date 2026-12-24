@@ -33,6 +33,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "PekSeries"
 
 include(":app")
+include(":benchmark")
 
 // Core
 include(":core:data")
