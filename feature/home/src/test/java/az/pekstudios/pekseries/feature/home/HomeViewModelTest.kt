@@ -8,6 +8,7 @@ import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -128,5 +129,47 @@ class HomeViewModelTest {
         vm.retry()
 
         assertThat(vm.uiState.value).isInstanceOf(HomeUiState.Success::class.java)
+    }
+
+    @Test
+    fun `retry repeats the category that failed`() = runTest {
+        repository.airingTodayResult = PekResult.Success(listOf(TestData.show(title = "Today")))
+        repository.trendingResult = PekResult.Failure(DataError.Network)
+        val vm = viewModel()
+        vm.loadEpisodes("Popular")
+
+        repository.trendingResult = PekResult.Success(listOf(TestData.show(title = "Trending")))
+        vm.retry()
+
+        assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Trending")
+    }
+
+    @Test
+    fun `retry repeats the filters that failed`() = runTest {
+        repository.airingTodayResult = PekResult.Success(listOf(TestData.show(title = "Today")))
+        repository.discoverResult = PekResult.Failure(DataError.Network)
+        val vm = viewModel()
+        vm.applyFilters(genre = "Comedy", type = "Type", year = "2024")
+
+        repository.lastDiscoverArgs = null
+        repository.discoverResult = PekResult.Success(listOf(TestData.show(title = "Filtered")))
+        vm.retry()
+
+        assertThat(repository.lastDiscoverArgs).isEqualTo(Triple("35", "2024", null))
+        assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Filtered")
+    }
+
+    @Test
+    fun `a slow earlier load does not replace the newer one`() = runTest {
+        val slowResponse = CompletableDeferred<Unit>()
+        repository.beforeAiringToday = { slowResponse.await() }
+        repository.airingTodayResult = PekResult.Success(listOf(TestData.show(title = "Today")))
+        repository.trendingResult = PekResult.Success(listOf(TestData.show(title = "Trending")))
+        val vm = viewModel()
+
+        vm.loadEpisodes("Popular")
+        slowResponse.complete(Unit)
+
+        assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Trending")
     }
 }
