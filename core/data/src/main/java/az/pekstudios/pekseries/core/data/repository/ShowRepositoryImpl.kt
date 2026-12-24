@@ -3,10 +3,12 @@ package az.pekstudios.pekseries.core.data.repository
 import az.pekstudios.pekseries.core.data.mapper.toShow
 import az.pekstudios.pekseries.core.data.mapper.toShowDetails
 import az.pekstudios.pekseries.core.data.runCatchingData
+import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.getOrDefault
 import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.isSuccess
+import az.pekstudios.pekseries.core.domain.map
 import az.pekstudios.pekseries.core.domain.orNotFound
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
@@ -112,6 +114,9 @@ class ShowRepositoryImpl @Inject constructor(
      * A TMDB entry needs a TVMaze id before it can be subscribed to, which costs
      * extra calls per show, so the page is capped and resolved in parallel.
      *
+     * Shows that do not resolve are left out. If that leaves nothing and any
+     * lookup really failed (rather than finding no match), the page is a failure.
+     *
      * TODO(perf): still N+1 — 15 shows can mean up to 60 upstream calls, and is
      *  the main source of TVMaze 429s. A persisted id cache would remove it.
      */
@@ -125,17 +130,23 @@ class ShowRepositoryImpl @Inject constructor(
 
         val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
 
-        val shows = coroutineScope {
+        val resolved = coroutineScope {
             dtos.take(PAGE_LIMIT).map { dto ->
                 async {
-                    val details = getShowDetails(dto.id.toString()).getOrNull() ?: return@async null
-                    val mazeId = findTvMazeId(details).getOrNull() ?: return@async null
-                    dto.toShow(isNew = isNew, isSubscribed = subscribedIds.contains(mazeId))
+                    val mazeId = when (val details = getShowDetails(dto.id.toString())) {
+                        is PekResult.Failure -> details
+                        is PekResult.Success -> findTvMazeId(details.data)
+                    }
+                    mazeId.map { dto.toShow(isNew = isNew, isSubscribed = subscribedIds.contains(it)) }
                 }
-            }.awaitAll().filterNotNull()
+            }.awaitAll()
         }
 
-        return PekResult.Success(shows)
+        val shows = resolved.mapNotNull { it.getOrNull() }
+        val failure = resolved.filterIsInstance<PekResult.Failure>()
+            .firstOrNull { it.error != DataError.NotFound }
+
+        return if (shows.isEmpty() && failure != null) failure else PekResult.Success(shows)
     }
 
     private companion object {

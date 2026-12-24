@@ -43,7 +43,7 @@ fun HomeScreen(
     val userName = profile.displayName.split(" ").firstOrNull().orEmpty().ifBlank { "User" }
     val photoUrl = profile.photoUrl
 
-    val mainFilters = listOf("Airing Now", "Popular", "Upcoming")
+    val mainFilters = HomeCategory.entries.map { it.label }
     var selectedMainFilter by remember { mutableStateOf(mainFilters.first()) }
 
     // Состояния фильтров
@@ -99,7 +99,7 @@ fun HomeScreen(
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = { viewModel.loadEpisodes(if (selectedMainFilter.isNotEmpty()) selectedMainFilter else "Airing Now") },
+        onRefresh = viewModel::retry,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(modifier = Modifier.padding(16.dp)) {

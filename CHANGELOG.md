@@ -5,6 +5,12 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.7] - 2026-12-24
+### Fixed
+- **Home Said "Nothing Here" On A Failed Load:** when every show on the page failed its lookup, for example because TVMaze was rate limiting, the failures were dropped and Home showed the empty state. It now shows the error with Retry.
+- **Wrong List After Switching Quickly:** a slow earlier load could finish last and replace the category or filter picked after it. Starting a load now cancels the previous one.
+- **Retry And Pull-To-Refresh Forgot The Selection:** Retry always loaded "Airing Now", and pull-to-refresh did so whenever filters were on. Both now repeat the last request.
+
 ## [1.11.6] - 2026-12-24
 ### Fixed
 - **Push Tap Opened The Wrong Show:** the Cloud Function sends the bare TVMaze id, but the detail screen reads an id without the `tvmaze_` prefix as a TMDB one, so tapping a notification opened an unrelated show or "not found". `MainActivity` now marks the id as a TVMaze one, which also covers notifications already on the device and needs no function deploy.

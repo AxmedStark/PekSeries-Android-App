@@ -24,13 +24,19 @@ class FakeShowRepository : ShowRepository {
     var tvMazeIdResult: PekResult<String> = PekResult.Success("1")
     var tmdbIdResult: PekResult<String> = PekResult.Success("1")
 
+    /** Runs before airing today answers; suspend in it to simulate a slow response. */
+    var beforeAiringToday: suspend () -> Unit = {}
+
     /** Per-show episode overrides, for the watch-stats tests. */
     val episodesById = mutableMapOf<String, List<Episode>>()
 
     var lastDiscoverArgs: Triple<String?, String?, String?>? = null
     val searchQueries = mutableListOf<String>()
 
-    override suspend fun getAiringToday() = airingTodayResult
+    override suspend fun getAiringToday(): PekResult<List<Show>> {
+        beforeAiringToday()
+        return airingTodayResult
+    }
 
     override suspend fun getTrending() = trendingResult
 

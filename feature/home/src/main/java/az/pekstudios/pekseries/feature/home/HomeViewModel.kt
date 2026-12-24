@@ -9,6 +9,7 @@ import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
 import az.pekstudios.pekseries.core.model.UserProfile
 import az.pekstudios.pekseries.core.model.Show
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,7 @@ sealed interface HomeUiState {
 }
 
 enum class HomeCategory(val label: String) {
-    AiringToday("Airing Today"),
+    AiringToday("Airing Now"),
     Popular("Popular"),
     Upcoming("Upcoming"),
     ;
@@ -83,36 +84,48 @@ class HomeViewModel @Inject constructor(
         "News" to "1",
     )
 
+    private var loadJob: Job? = null
+
+    /** What the screen is showing, kept so [retry] can repeat it. */
+    private var lastRequest: suspend () -> PekResult<List<Show>> = showRepository::getAiringToday
+
     init {
         loadEpisodes()
     }
 
     fun loadEpisodes(filterCategory: String = HomeCategory.AiringToday.label) {
-        viewModelScope.launch {
-            _uiState.value = HomeUiState.Loading
-
-            val result = when (HomeCategory.fromLabel(filterCategory)) {
+        val category = HomeCategory.fromLabel(filterCategory)
+        load {
+            when (category) {
                 HomeCategory.Popular -> showRepository.getTrending()
                 HomeCategory.Upcoming -> showRepository.getUpcomingPremieres()
                 HomeCategory.AiringToday -> showRepository.getAiringToday()
             }
-            _uiState.value = result.toUiState()
         }
     }
 
     fun applyFilters(genre: String, type: String, year: String) {
-        viewModelScope.launch {
-            _uiState.value = HomeUiState.Loading
-
-            _uiState.value = showRepository.discover(
+        load {
+            showRepository.discover(
                 genreId = genreMap[genre]?.takeUnless { genre.isUnset() },
                 year = year.takeUnless { it.isUnset() },
                 typeId = typeMap[type]?.takeUnless { type.isUnset() },
-            ).toUiState()
+            )
         }
     }
 
-    fun retry() = loadEpisodes()
+    /** Repeats the last request, filters included. Also used by pull-to-refresh. */
+    fun retry() = load(lastRequest)
+
+    /** Cancels the load in flight, so a slow old response cannot replace a newer one. */
+    private fun load(request: suspend () -> PekResult<List<Show>>) {
+        lastRequest = request
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.value = HomeUiState.Loading
+            _uiState.value = request().toUiState()
+        }
+    }
 
     private fun String.isUnset(): Boolean = this == "All" || this in UNSET_LABELS
 
