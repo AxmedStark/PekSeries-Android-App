@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:DetailScreen.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun DetailScreen(showId: String, onBackClick: () -&gt; Unit, viewModel: DetailViewModel = hiltViewModel())</ID>
     <ID>LongMethod:DetailScreen.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun DetailScreen(showId: String, onBackClick: () -&gt; Unit, viewModel: DetailViewModel = hiltViewModel())</ID>
     <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( viewModel: HomeViewModel = hiltViewModel(), onNavigateToDetail: (String) -&gt; Unit = {}, onNavigateToNotifications: () -&gt; Unit = {}, onNavigateToProfile: () -&gt; Unit = {}, )</ID>
-    <ID>LongMethod:LoginScreen.kt$@Composable fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel())</ID>
     <ID>LongMethod:ProfileScreen.kt$@Composable fun ProfileScreen(onLogout: () -&gt; Unit, viewModel: ProfileViewModel = hiltViewModel())</ID>
     <ID>LongMethod:SearchScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SearchScreen(searchViewModel: SearchViewModel = hiltViewModel(), onNavigateToDetail: (String) -&gt; Unit = {})</ID>
     <ID>LongMethod:WatchlistScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun WatchListScreen(onNavigateToDetail: (String) -&gt; Unit = {}, viewModel: WatchlistViewModel = hiltViewModel())</ID>

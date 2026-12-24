@@ -24,27 +24,8 @@ class AuthRepositoryImpl @Inject constructor(private val auth: FirebaseAuth) : A
 
     override fun isSignedInNow(): Boolean = auth.currentUser != null
 
-    override suspend fun signInWithEmail(email: String, password: String): PekResult<Unit> =
-        runCatchingData("signInWithEmail") {
-            auth.signInWithEmailAndPassword(email.trim(), password).await()
-            Unit
-        }
-
-    override suspend fun registerWithEmail(email: String, password: String): PekResult<Unit> =
-        runCatchingData("registerWithEmail") {
-            auth.createUserWithEmailAndPassword(email.trim(), password).await()
-            // Best effort: a failure to send verification must not fail signup.
-            runCatching { auth.currentUser?.sendEmailVerification()?.await() }
-            Unit
-        }
-
     override suspend fun signInWithGoogle(idToken: String): PekResult<Unit> = runCatchingData("signInWithGoogle") {
         auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        Unit
-    }
-
-    override suspend fun sendPasswordReset(email: String): PekResult<Unit> = runCatchingData("sendPasswordReset") {
-        auth.sendPasswordResetEmail(email.trim()).await()
         Unit
     }
 

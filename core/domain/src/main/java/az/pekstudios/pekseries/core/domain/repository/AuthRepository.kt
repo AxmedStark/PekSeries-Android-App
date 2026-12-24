@@ -21,13 +21,7 @@ interface AuthRepository {
      */
     fun isSignedInNow(): Boolean
 
-    suspend fun signInWithEmail(email: String, password: String): PekResult<Unit>
-
-    suspend fun registerWithEmail(email: String, password: String): PekResult<Unit>
-
     suspend fun signInWithGoogle(idToken: String): PekResult<Unit>
-
-    suspend fun sendPasswordReset(email: String): PekResult<Unit>
 
     suspend fun signOut()
 }

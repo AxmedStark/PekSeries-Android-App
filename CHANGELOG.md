@@ -5,6 +5,13 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.35] - 2026-12-25
+### Removed
+- **Email Sign-In:** Google is now the only way to sign in. The email and password fields, "Create Account" and "Forgot password?" are gone. Anyone who is already signed in stays signed in.
+
+### Changed
+- **Login Screen:** One "Sign in with Google" button that shows when it is working, with errors right below it.
+
 ## [1.11.34] - 2026-12-25
 ### Changed
 - **Google Sign-In:** "Sign in with Google" now uses Android's Credential Manager, because Google removed the old way from its newest library. Accounts and saved data stay the same.
