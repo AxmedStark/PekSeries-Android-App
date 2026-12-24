@@ -54,6 +54,10 @@ gradlePlugin {
             id = "pekseries.android.room"
             implementationClass = "AndroidRoomConventionPlugin"
         }
+        register("jvmLibrary") {
+            id = "pekseries.jvm.library"
+            implementationClass = "JvmLibraryConventionPlugin"
+        }
         register("androidFirebase") {
             id = "pekseries.android.firebase"
             implementationClass = "AndroidFirebaseConventionPlugin"

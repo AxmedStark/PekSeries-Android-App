@@ -1,16 +1,12 @@
 plugins {
-    alias(libs.plugins.pekseries.android.library)
-}
-
-android {
-    namespace = "az.pekstudios.pekseries.core.domain"
+    alias(libs.plugins.pekseries.jvm.library)
 }
 
 dependencies {
     api(projects.core.model)
 
     implementation(libs.javax.inject)
-    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.kotlinx.coroutines.test)

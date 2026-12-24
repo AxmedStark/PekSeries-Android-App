@@ -3,9 +3,9 @@
 # ============================================================================
 
 # --- Wire DTOs ---------------------------------------------------------------
-# Same reasoning as :core:model — TMDB responses are matched by field name
-# (poster_path, first_air_date, vote_average, external_ids ...). Renaming any of
-# them makes Gson return an object with every field null.
+# Gson matches TMDB and TVMaze responses by field name (poster_path, airstamp,
+# external_ids ...). Renaming any of them makes Gson return an object with every
+# field null.
 -keep class az.pekstudios.pekseries.core.network.remote.** {
     <init>(...);
     <fields>;

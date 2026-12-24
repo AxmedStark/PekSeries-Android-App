@@ -1,12 +1,14 @@
 package az.pekstudios.pekseries.core.data.mapper
 
+import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
 import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeId
-import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
+import az.pekstudios.pekseries.core.network.remote.TvMazeShowDto
+import az.pekstudios.pekseries.core.network.remote.TvMazeShowEpisodeDto
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -58,6 +60,16 @@ internal fun TmdbShowDetailDto.toShowDetails(): ShowDetails = ShowDetails(
     posterUrl = getFullPosterUrl(),
     imdbId = external_ids?.imdb_id,
     tvdbId = external_ids?.tvdb_id,
+)
+
+internal fun TvMazeShowEpisodeDto.toEpisode(): Episode = Episode(
+    id = id.toString(),
+    name = name,
+    season = season,
+    number = number,
+    airdate = airdate,
+    airstamp = airstamp,
+    runtime = runtime,
 )
 
 /** A subscribed show rendered as its next upcoming episode. */

@@ -4,18 +4,19 @@ import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
-import az.pekstudios.pekseries.core.model.SearchResponseItem
 import az.pekstudios.pekseries.core.model.TmdbId
-import az.pekstudios.pekseries.core.model.TvMazeExternalsDto
 import az.pekstudios.pekseries.core.model.TvMazeId
-import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.CacheRule
+import az.pekstudios.pekseries.core.network.remote.SearchResponseItem
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbFindResponse
 import az.pekstudios.pekseries.core.network.remote.TmdbResponse
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
+import az.pekstudios.pekseries.core.network.remote.TvMazeExternalsDto
+import az.pekstudios.pekseries.core.network.remote.TvMazeShowDto
+import az.pekstudios.pekseries.core.network.remote.TvMazeShowEpisodeDto
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import com.google.common.truth.Truth.assertThat
@@ -106,13 +107,15 @@ class ShowRepositoryImplTest {
     /** The normal request reuses an answer for as long as the server allows, so it has no rule. */
     @Test
     fun `only saved episodes are limited to what is on the phone`() = runTest {
-        coEvery { tvMazeApi.getShowEpisodes("1", null) } returns listOf(TestData.episode("new"))
-        coEvery { tvMazeApi.getShowEpisodes("1", CacheRule.SAVED_ONLY) } returns listOf(TestData.episode("saved"))
+        coEvery { tvMazeApi.getShowEpisodes("1", null) } returns listOf(episodeDto(1), episodeDto(2))
+        coEvery { tvMazeApi.getShowEpisodes("1", CacheRule.SAVED_ONLY) } returns listOf(episodeDto(1))
 
-        assertThat(repository.getEpisodes(TvMazeId("1"))).isEqualTo(PekResult.Success(listOf(TestData.episode("new"))))
-        assertThat(
-            repository.getEpisodes(TvMazeId("1"), savedOnly = true),
-        ).isEqualTo(PekResult.Success(listOf(TestData.episode("saved"))))
+        val fromServer = repository.getEpisodes(TvMazeId("1")).getOrNull()
+        val saved = repository.getEpisodes(TvMazeId("1"), savedOnly = true).getOrNull()
+
+        // The newest episode comes first.
+        assertThat(fromServer?.map { it.id }).containsExactly("2", "1").inOrder()
+        assertThat(saved?.map { it.id }).containsExactly("1")
     }
 
     @Test
@@ -187,6 +190,16 @@ class ShowRepositoryImplTest {
         TestData.details(title = "Dark").copy(imdbId = imdbId, tvdbId = tvdbId)
 
     private fun mazeShow(id: Int, name: String = "Dark") = TvMazeShowDto(id = id, name = name, image = null)
+
+    private fun episodeDto(id: Int) = TvMazeShowEpisodeDto(
+        id = id,
+        name = "Episode $id",
+        season = 1,
+        number = id,
+        airdate = null,
+        airstamp = null,
+        runtime = null,
+    )
 
     private fun detailsDto(name: String) = TmdbShowDetailDto(
         id = 1,

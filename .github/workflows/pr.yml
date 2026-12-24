@@ -98,7 +98,7 @@ jobs:
         uses: mikepenz/action-junit-report@v6.7.1
         if: ${{ !cancelled() && (steps.unit_tests.outcome == 'success' || steps.unit_tests.outcome == 'failure') }}
         with:
-          report_paths: '**/build/test-results/test*UnitTest/TEST-*.xml'
+          report_paths: '**/build/test-results/test*/TEST-*.xml'
           check_name: Unit test results
 
       - name: Upload reports

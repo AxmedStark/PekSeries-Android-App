@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.38] - 2026-12-25
+### Changed
+- **TVMaze API Models:** The classes that describe TVMaze answers moved from `:core:model` to `:core:network`, next to the TMDB ones. Episodes have their own API class now instead of filling the app's `Episode` directly.
+- **Plain Kotlin Modules:** `:core:model`, `:core:domain` and `:core:testing` no longer use the Android plugin, so Android code cannot get into them.
+
+### Removed
+- **Shrinker Rules For `:core:model`:** Nothing fills these classes by field name any more, so R8 may shorten them like the rest of the app.
+
 ## [1.11.37] - 2026-12-25
 ### Changed
 - **Faster Pull Request Checks:** Unit tests, the debug build with lint, and the release build now run at the same time instead of one after the other.
