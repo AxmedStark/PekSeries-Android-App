@@ -25,7 +25,7 @@ room = "2.8.5"
 
 # Google / Firebase
 firebaseBom = "35.3.0"
-playServicesAuth = "21.5.1"
+playServicesAuth = "22.0.0"
 
 # Networking
 okhttp = "5.5.1"
