@@ -2,8 +2,8 @@ package az.pekstudios.pekseries.core.database.di
 
 import android.content.Context
 import androidx.room.Room
-import az.pekstudios.pekseries.core.database.PekDatabase
 import az.pekstudios.pekseries.core.database.NotificationDao
+import az.pekstudios.pekseries.core.database.PekDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,16 +17,12 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun providePekDatabase(@ApplicationContext context: Context): PekDatabase {
-        return Room.databaseBuilder(
-            context,
-            PekDatabase::class.java,
-            "pekseries_db"
-        ).build()
-    }
+    fun providePekDatabase(@ApplicationContext context: Context): PekDatabase = Room.databaseBuilder(
+        context,
+        PekDatabase::class.java,
+        "pekseries_db",
+    ).build()
 
     @Provides
-    fun provideNotificationDao(database: PekDatabase): NotificationDao {
-        return database.notificationDao()
-    }
+    fun provideNotificationDao(database: PekDatabase): NotificationDao = database.notificationDao()
 }

@@ -7,8 +7,8 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.model.Show
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,9 +31,7 @@ sealed interface SearchUiState {
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class SearchViewModel @Inject constructor(
-    private val showRepository: ShowRepository,
-) : ViewModel() {
+class SearchViewModel @Inject constructor(private val showRepository: ShowRepository) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -58,9 +56,13 @@ class SearchViewModel @Inject constructor(
                 emit(
                     when (val result = showRepository.search(query.trim())) {
                         is PekResult.Failure -> SearchUiState.Error(result.error)
+
                         is PekResult.Success ->
-                            if (result.data.isEmpty()) SearchUiState.Empty(query)
-                            else SearchUiState.Success(result.data)
+                            if (result.data.isEmpty()) {
+                                SearchUiState.Empty(query)
+                            } else {
+                                SearchUiState.Success(result.data)
+                            }
                     },
                 )
             }

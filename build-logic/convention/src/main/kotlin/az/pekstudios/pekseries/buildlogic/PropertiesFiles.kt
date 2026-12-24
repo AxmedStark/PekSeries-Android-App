@@ -16,12 +16,7 @@ private fun File.loadProperties(): Properties = Properties().also { props ->
  * app/build.gradle.kts) means CI can bump a single line with sed and does not
  * have to rewrite Kotlin source to cut a release.
  */
-data class AppVersion(
-    val major: Int,
-    val minor: Int,
-    val patch: Int,
-    val build: Int,
-) {
+data class AppVersion(val major: Int, val minor: Int, val patch: Int, val build: Int) {
     /**
      * Monotonic and human-decodable: 1.8.3.58 becomes 100_808_058.
      * Google Play requires versionCode to increase on every upload and caps it

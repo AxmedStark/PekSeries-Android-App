@@ -6,12 +6,7 @@ import az.pekstudios.pekseries.core.model.ShowDetails
 
 object TestData {
 
-    fun show(
-        id: String = "1",
-        title: String = "Test Show",
-        isSubscribed: Boolean = false,
-        airTimeMs: Long = 0L,
-    ) = Show(
+    fun show(id: String = "1", title: String = "Test Show", isSubscribed: Boolean = false, airTimeMs: Long = 0L) = Show(
         id = id,
         title = title,
         episode = "S1 E1",

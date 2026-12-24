@@ -87,14 +87,11 @@ class NotificationDaoTest {
         }
     }
 
-    private fun entity(
-        title: String,
-        showId: String? = null,
-        timestamp: Long = System.currentTimeMillis(),
-    ) = NotificationEntity(
-        title = title,
-        body = "body",
-        showId = showId,
-        timestamp = timestamp,
-    )
+    private fun entity(title: String, showId: String? = null, timestamp: Long = System.currentTimeMillis()) =
+        NotificationEntity(
+            title = title,
+            body = "body",
+            showId = showId,
+            timestamp = timestamp,
+        )
 }

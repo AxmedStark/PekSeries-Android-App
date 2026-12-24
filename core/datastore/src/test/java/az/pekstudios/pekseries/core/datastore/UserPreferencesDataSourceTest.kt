@@ -3,8 +3,8 @@ package az.pekstudios.pekseries.core.datastore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -57,14 +57,13 @@ class UserPreferencesDataSourceTest {
     }
 
     @Test
-    fun `a blank name is treated as cleared, not stored as an empty string`() =
-        runTest(UnconfinedTestDispatcher()) {
-            val source = dataSource(backgroundScope)
+    fun `a blank name is treated as cleared, not stored as an empty string`() = runTest(UnconfinedTestDispatcher()) {
+        val source = dataSource(backgroundScope)
 
-            source.setDisplayNameOverride("   ")
+        source.setDisplayNameOverride("   ")
 
-            assertThat(source.userPreferences.first().displayNameOverride).isNull()
-        }
+        assertThat(source.userPreferences.first().displayNameOverride).isNull()
+    }
 
     @Test
     fun `the push flag round-trips`() = runTest(UnconfinedTestDispatcher()) {

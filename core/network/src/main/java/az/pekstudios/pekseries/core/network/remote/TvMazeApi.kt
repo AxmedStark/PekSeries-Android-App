@@ -19,16 +19,14 @@ interface TvMazeApi {
     @GET("schedule")
     suspend fun getSchedule(
         @Query("country") country: String = "US",
-        @Query("date") date: String
+        @Query("date") date: String,
     ): List<TvMazeEpisodeDto>
 
     @GET("shows/{id}/episodes")
     suspend fun getShowEpisodes(@Path("id") showId: String): List<Episode>
 
     @GET("search/shows")
-    suspend fun searchSeries(
-        @Query("q") query: String
-    ): List<SearchResponseItem>
+    suspend fun searchSeries(@Query("q") query: String): List<SearchResponseItem>
 
     @GET("shows/{id}")
     suspend fun getShowById(@Path("id") showId: String): TvMazeShowDto

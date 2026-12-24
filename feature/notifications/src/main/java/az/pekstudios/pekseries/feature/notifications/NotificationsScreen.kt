@@ -28,10 +28,7 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsScreen(
-    onBack: () -> Unit,
-    viewModel: NotificationsViewModel = hiltViewModel()
-) {
+fun NotificationsScreen(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
     val notifications by viewModel.notifications.collectAsState()
 
     LaunchedEffect(Unit) {
@@ -54,10 +51,10 @@ fun NotificationsScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBg),
             )
         },
-        containerColor = DarkBg
+        containerColor = DarkBg,
     ) { padding ->
         if (notifications.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -83,11 +80,11 @@ fun NotificationItem(notify: NotificationEntity) {
             .fillMaxWidth()
             .background(CardBg, RoundedCornerShape(12.dp))
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier.size(40.dp).background(Primary.copy(alpha = 0.1f), RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Default.Notifications, null, tint = Primary, modifier = Modifier.size(20.dp))
         }

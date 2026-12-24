@@ -13,17 +13,14 @@ import org.gradle.kotlin.dsl.getByType
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
-internal fun VersionCatalog.version(alias: String): String =
-    findVersion(alias).orElseThrow {
-        IllegalStateException("Version '$alias' is missing from gradle/libs.versions.toml")
-    }.requiredVersion
+internal fun VersionCatalog.version(alias: String): String = findVersion(alias).orElseThrow {
+    IllegalStateException("Version '$alias' is missing from gradle/libs.versions.toml")
+}.requiredVersion
 
-internal fun VersionCatalog.library(alias: String) =
-    findLibrary(alias).orElseThrow {
-        IllegalStateException("Library '$alias' is missing from gradle/libs.versions.toml")
-    }
+internal fun VersionCatalog.library(alias: String) = findLibrary(alias).orElseThrow {
+    IllegalStateException("Library '$alias' is missing from gradle/libs.versions.toml")
+}
 
-internal fun VersionCatalog.bundle(alias: String) =
-    findBundle(alias).orElseThrow {
-        IllegalStateException("Bundle '$alias' is missing from gradle/libs.versions.toml")
-    }
+internal fun VersionCatalog.bundle(alias: String) = findBundle(alias).orElseThrow {
+    IllegalStateException("Bundle '$alias' is missing from gradle/libs.versions.toml")
+}

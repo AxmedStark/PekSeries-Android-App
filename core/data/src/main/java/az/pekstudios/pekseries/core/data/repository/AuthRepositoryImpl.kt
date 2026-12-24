@@ -14,9 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AuthRepositoryImpl @Inject constructor(
-    private val auth: FirebaseAuth,
-) : AuthRepository {
+class AuthRepositoryImpl @Inject constructor(private val auth: FirebaseAuth) : AuthRepository {
 
     override val isSignedIn: Flow<Boolean> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser != null) }
@@ -40,17 +38,15 @@ class AuthRepositoryImpl @Inject constructor(
             Unit
         }
 
-    override suspend fun signInWithGoogle(idToken: String): PekResult<Unit> =
-        runCatchingData("signInWithGoogle") {
-            auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-            Unit
-        }
+    override suspend fun signInWithGoogle(idToken: String): PekResult<Unit> = runCatchingData("signInWithGoogle") {
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        Unit
+    }
 
-    override suspend fun sendPasswordReset(email: String): PekResult<Unit> =
-        runCatchingData("sendPasswordReset") {
-            auth.sendPasswordResetEmail(email.trim()).await()
-            Unit
-        }
+    override suspend fun sendPasswordReset(email: String): PekResult<Unit> = runCatchingData("sendPasswordReset") {
+        auth.sendPasswordResetEmail(email.trim()).await()
+        Unit
+    }
 
     override suspend fun signOut() {
         auth.signOut()

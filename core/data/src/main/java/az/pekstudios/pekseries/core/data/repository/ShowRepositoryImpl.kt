@@ -46,26 +46,22 @@ class ShowRepositoryImpl @Inject constructor(
         runCatchingData("getUpcomingPremieres") { tmdbApi.getOnTheAir(apiKey).results }
             .enrich()
 
-    override suspend fun discover(
-        genreId: String?,
-        year: String?,
-        typeId: String?,
-    ): PekResult<List<Show>> = runCatchingData("discover") {
-        tmdbApi.discoverShows(
-            apiKey = apiKey,
-            genreIds = genreId,
-            year = year,
-            type = typeId,
-        ).results
-    }.enrich()
+    override suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>> =
+        runCatchingData("discover") {
+            tmdbApi.discoverShows(
+                apiKey = apiKey,
+                genreIds = genreId,
+                year = year,
+                type = typeId,
+            ).results
+        }.enrich()
 
-    override suspend fun search(query: String): PekResult<List<Show>> =
-        runCatchingData("search") {
-            val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
-            tvMazeApi.searchSeries(query).map { item ->
-                item.show.toShow(isSubscribed = subscribedIds.contains(item.show.id.toString()))
-            }
+    override suspend fun search(query: String): PekResult<List<Show>> = runCatchingData("search") {
+        val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
+        tvMazeApi.searchSeries(query).map { item ->
+            item.show.toShow(isSubscribed = subscribedIds.contains(item.show.id.toString()))
         }
+    }
 
     override suspend fun getShowDetails(tmdbId: String): PekResult<ShowDetails> =
         runCatchingData("getShowDetails") { tmdbApi.getShowDetails(tmdbId, apiKey).toShowDetails() }
@@ -100,15 +96,14 @@ class ShowRepositoryImpl @Inject constructor(
         }.orNotFound()
     }
 
-    override suspend fun findTmdbId(tvMazeId: String): PekResult<String> =
-        runCatchingData("findTmdbId") {
-            val imdbId = tvMazeApi.getShowById(tvMazeId).externals?.imdb
-            if (imdbId.isNullOrEmpty()) {
-                null
-            } else {
-                tmdbApi.findByExternalId(imdbId, apiKey).tv_results.firstOrNull()?.id?.toString()
-            }
-        }.orNotFound()
+    override suspend fun findTmdbId(tvMazeId: String): PekResult<String> = runCatchingData("findTmdbId") {
+        val imdbId = tvMazeApi.getShowById(tvMazeId).externals?.imdb
+        if (imdbId.isNullOrEmpty()) {
+            null
+        } else {
+            tmdbApi.findByExternalId(imdbId, apiKey).tv_results.firstOrNull()?.id?.toString()
+        }
+    }.orNotFound()
 
     /**
      * A TMDB entry needs a TVMaze id before it can be subscribed to, which costs
@@ -120,9 +115,7 @@ class ShowRepositoryImpl @Inject constructor(
      * TODO(perf): still N+1 — 15 shows can mean up to 60 upstream calls, and is
      *  the main source of TVMaze 429s. A persisted id cache would remove it.
      */
-    private suspend fun PekResult<List<TmdbShowDto>>.enrich(
-        isNew: Boolean = false,
-    ): PekResult<List<Show>> {
+    private suspend fun PekResult<List<TmdbShowDto>>.enrich(isNew: Boolean = false): PekResult<List<Show>> {
         val dtos = when (this) {
             is PekResult.Failure -> return this
             is PekResult.Success -> data

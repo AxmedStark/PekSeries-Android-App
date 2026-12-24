@@ -17,7 +17,10 @@ class PekResultTest {
         var transformRan = false
         val result: PekResult<Int> = PekResult.Failure(DataError.Network)
 
-        val mapped = result.map { transformRan = true; it * 3 }
+        val mapped = result.map {
+            transformRan = true
+            it * 3
+        }
 
         assertThat(mapped).isEqualTo(PekResult.Failure(DataError.Network))
         assertThat(transformRan).isFalse()

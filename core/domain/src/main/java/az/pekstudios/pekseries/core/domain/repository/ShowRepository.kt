@@ -14,11 +14,7 @@ interface ShowRepository {
 
     suspend fun getUpcomingPremieres(): PekResult<List<Show>>
 
-    suspend fun discover(
-        genreId: String?,
-        year: String?,
-        typeId: String?,
-    ): PekResult<List<Show>>
+    suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>>
 
     suspend fun search(query: String): PekResult<List<Show>>
 

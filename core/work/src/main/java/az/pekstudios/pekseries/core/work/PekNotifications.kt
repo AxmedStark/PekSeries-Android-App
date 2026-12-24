@@ -23,8 +23,7 @@ object PekDeepLink {
      * The id the detail screen expects for a show opened from a push. The Cloud
      * Function sends the bare TVMaze id, which the screen would read as TMDB.
      */
-    fun detailId(tvMazeId: String): String =
-        TVMAZE_ID_PREFIX + tvMazeId.removePrefix(TVMAZE_ID_PREFIX)
+    fun detailId(tvMazeId: String): String = TVMAZE_ID_PREFIX + tvMazeId.removePrefix(TVMAZE_ID_PREFIX)
 }
 
 object PekNotificationChannels {

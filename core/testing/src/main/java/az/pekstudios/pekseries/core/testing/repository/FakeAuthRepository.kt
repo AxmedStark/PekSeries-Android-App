@@ -12,7 +12,9 @@ class FakeAuthRepository : AuthRepository {
 
     override fun isSignedInNow(): Boolean = signedIn.value
 
-    fun setSignedIn(value: Boolean) { signedIn.value = value }
+    fun setSignedIn(value: Boolean) {
+        signedIn.value = value
+    }
 
     var signInResult: PekResult<Unit> = PekResult.Success(Unit)
     var registerResult: PekResult<Unit> = PekResult.Success(Unit)

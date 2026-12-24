@@ -22,8 +22,7 @@ class ProfileViewModelTest {
     private val subscriptions = FakeSubscriptionRepository()
     private val shows = FakeShowRepository()
 
-    private fun viewModel() =
-        ProfileViewModel(profileRepository, GetWatchStatsUseCase(subscriptions, shows))
+    private fun viewModel() = ProfileViewModel(profileRepository, GetWatchStatsUseCase(subscriptions, shows))
 
     @Test
     fun `loads watch stats on construction`() = runTest {
