@@ -5,6 +5,12 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.37] - 2026-12-25
+### Changed
+- **Faster Pull Request Checks:** Unit tests, the debug build with lint, and the release build now run at the same time instead of one after the other.
+- **Checks On `main`:** The next merge no longer stops a run on `main`, so the build results it saves are there for the next pull requests.
+- **Shared Setup For CI:** The steps that prepare Java, Gradle and the placeholder Firebase config are now in one action instead of a copy in every job.
+
 ## [1.11.36] - 2026-12-25
 ### Changed
 - **Show Ids:** TMDB and TVMaze ids now have their own types in the code, so the build fails when one is used in place of the other. Nothing changes in the app, and saved subscriptions, notifications and links stay the same.

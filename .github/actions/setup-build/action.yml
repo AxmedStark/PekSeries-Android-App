@@ -1,0 +1,21 @@
+name: Set up the build
+description: JDK 17, Gradle with the build results saved by main, and a placeholder Firebase config
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK 17
+      uses: actions/setup-java@v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    # Only main saves, so a pull request cannot push main's results out of the cache.
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@v6.5.0
+      with:
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+    - name: Use the placeholder Firebase config
+      shell: bash
+      run: cp .github/ci/firebase-placeholder.json app/google-services.json

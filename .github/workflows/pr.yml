@@ -9,15 +9,12 @@ on:
 
 permissions:
   contents: read
-  checks: write
 
 concurrency:
-  # A new push to the same branch cancels the previous run.
+  # A new push to a pull request cancels its previous run. A run on main has to
+  # finish: it saves the build results that the next pull requests reuse.
   group: pr-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   detekt:
@@ -33,22 +30,11 @@ jobs:
       - name: Release check tests
         run: bash .github/scripts/check-release.test.sh
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Code format
-        run: ./gradlew spotlessCheck
-
-      - name: detekt
-        run: ./gradlew detekt
+      - name: Code format and detekt
+        run: ./gradlew --continue spotlessCheck detekt
 
   functions:
     name: Push job tests
@@ -82,54 +68,31 @@ jobs:
       - name: Load the entry point
         run: node -e "require('./index.js')"
 
-  build:
-    name: Build, test and lint
+  # The three jobs below run at the same time. They only have to compile, pass
+  # tests and survive R8, so they get no secrets. That also lets Dependabot and
+  # fork PRs pass, which cannot read them. TMDB_API_KEY is simply empty here.
+  # release.yml uses the real values and fails if one is missing.
+  tests:
+    name: Unit tests and coverage
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      checks: write
 
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # PR builds only have to compile, pass tests and survive R8, so they get no
-      # secrets. That also lets Dependabot and fork PRs pass, which cannot read
-      # them. TMDB_API_KEY is simply empty here. release.yml uses the real values
-      # and fails if one is missing.
-      - name: Use the placeholder Firebase config
-        run: cp .github/ci/firebase-placeholder.json app/google-services.json
-
-      - name: Assemble devDebug
-        # The benchmark needs a phone to run, here it only has to compile.
-        run: ./gradlew assembleDevDebug :benchmark:assembleBenchmark
-
-      - name: Unit tests
+      # The coverage check fails under the minimum set in build.gradle.kts.
+      - name: Unit tests and coverage
         id: unit_tests
-        run: ./gradlew test
+        run: ./gradlew test :koverVerifyCoverage
 
-      # Reuses the test results from the step above. Fails under the minimum set
-      # in build.gradle.kts and shows the number on the run's summary page.
-      - name: Test coverage
-        run: |
-          ./gradlew -q :koverLogCoverage | tee -a "$GITHUB_STEP_SUMMARY"
-          ./gradlew :koverVerifyCoverage
-
-      - name: Lint
-        run: ./gradlew lintDevDebug
-
-      # Proves R8 has not broken Gson/Room reflection. The release variant went
-      # unbuilt for months before 1.9.0 and did not even compile.
-      - name: Assemble prodRelease (verifies R8)
-        run: ./gradlew assembleProdRelease
+      - name: Show the coverage on the run's summary page
+        run: ./gradlew -q :koverLogCoverage | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish test report
         uses: mikepenz/action-junit-report@v6.7.1
@@ -142,9 +105,65 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
-          name: reports
+          name: test-reports
           if-no-files-found: ignore
           path: |
             **/build/reports/
             **/build/test-results/
           retention-days: 7
+
+  debug:
+    name: Debug build and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
+
+      # The benchmark needs a phone to run, here it only has to compile.
+      - name: Assemble devDebug and lint
+        run: ./gradlew --continue assembleDevDebug :benchmark:assembleBenchmark lintDevDebug
+
+      - name: Upload reports
+        uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: lint-reports
+          if-no-files-found: ignore
+          path: '**/build/reports/'
+          retention-days: 7
+
+  release:
+    name: Release build with R8
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
+
+      # Proves R8 has not broken Gson/Room reflection. The release variant went
+      # unbuilt for months before 1.9.0 and did not even compile.
+      - name: Assemble prodRelease
+        run: ./gradlew assembleProdRelease
+
+  # main is protected by this name, so it stands for the three jobs above.
+  build:
+    name: Build, test and lint
+    needs: [tests, debug, release]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
+    steps:
+      # A skipped or cancelled job would otherwise count as passed.
+      - name: All three jobs passed
+        run: test "$RESULTS" = "success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
