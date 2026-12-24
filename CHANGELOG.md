@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.21] - 2026-12-24
+### Added
+- **Push Job Deploy:** GitHub Actions deploys the push job when a change to it reaches `main`, after it is approved. It signs in to Google Cloud without a stored key.
+
 ## [1.11.20] - 2026-12-24
 ### Added
 - **Release Checks:** A release is refused when its commit is not on `main`, CI has not passed on it, the tag does not match the version, or the changelog has no entry for it.

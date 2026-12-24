@@ -4,7 +4,6 @@
 # Writes `status` and `user_fraction` for the Play upload to GITHUB_OUTPUT.
 set -euo pipefail
 
-ENVIRONMENT=play-store
 REQUIRED_CHECKS=('Build, test and lint' 'Push job tests' 'detekt')
 
 fail() {
@@ -34,12 +33,7 @@ for check in "${REQUIRED_CHECKS[@]}"; do
     fail "'$check' did not pass on this commit, or is still running. Wait for CI, then re-run this job."
 done
 
-# GitHub creates a missing environment by itself, without any approval rule.
-# Without this check the upload would then start with nobody asked.
-REVIEWERS="$(gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT" \
-  --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]] | length')" || REVIEWERS=0
-[ "$REVIEWERS" -gt 0 ] ||
-  fail "Environment '$ENVIRONMENT' needs approval: add a required reviewer under Settings > Environments."
+bash "$(dirname "$0")/check-approval.sh" play-store
 
 STATUS=completed
 FRACTION=

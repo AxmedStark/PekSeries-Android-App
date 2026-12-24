@@ -110,12 +110,13 @@ adb shell am start -a android.intent.action.VIEW -d "pekseries://show/1"
 
 ## CI/CD
 
-Two GitHub Actions workflows:
+Three GitHub Actions workflows:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
 | [`pr.yml`](.github/workflows/pr.yml) | PR / push to `main` | assemble `devDebug`, run all unit tests, lint, then assemble `prodRelease` to prove R8 has not broken Gson/Room reflection |
 | [`release.yml`](.github/workflows/release.yml) | tag `v*`, or manual | check the commit, build a **signed** `bundleProdRelease`, verify the signature, wait for approval, upload to Google Play |
+| [`deploy-functions.yml`](.github/workflows/deploy-functions.yml) | change in `functions/` on `main`, or manual | test the push job, wait for approval, deploy it to Firebase |
 
 Secrets are exported as environment variables rather than written to disk —
 build-logic reads the environment before `secrets.properties`, so no credential
@@ -135,7 +136,7 @@ Settings → Secrets and variables → Actions.
 | `PEKSERIES_KEYSTORE_PASSWORD` | release | Keystore password |
 | `PEKSERIES_KEY_ALIAS` | release | Signing key alias |
 | `PEKSERIES_KEY_PASSWORD` | release | Signing key password |
-| `PLAY_SERVICE_ACCOUNT_JSON` | release, stored in the `play-store` environment | Play Console → Setup → API access → service account JSON (paste whole file) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | release, stored in the `play-store` environment | JSON key of a Google Cloud service account that is invited in Play Console → Users and permissions (paste whole file) |
 
 ### Release approval, set up once
 
@@ -180,9 +181,17 @@ covered; streaming is worldwide.
 ```bash
 cd functions && npm install
 npm test
-firebase deploy --only functions
 firebase deploy --only firestore:rules
 ```
+
+The function itself is deployed by GitHub Actions: merge a change in
+`functions/`, then approve the run. Set it up once:
+
+1. Settings → Environments → New environment, named `firebase`. Turn on **Required reviewers** and add yourself.
+2. In Google Cloud Shell, as project owner, run `bash .github/scripts/setup-functions-deploy.sh <project-id>` from a clone of this repo.
+3. Add the two values it prints under the environment's **variables**. They are not secret.
+
+No key is stored: Google accepts only approved runs of this repo's `main`.
 
 ## Testing
 
