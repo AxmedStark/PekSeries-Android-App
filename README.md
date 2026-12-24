@@ -117,7 +117,7 @@ Three GitHub Actions workflows:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`pr.yml`](.github/workflows/pr.yml) | PR / push to `main` | assemble `devDebug`, run all unit tests, lint, then assemble `prodRelease` to prove R8 has not broken Gson/Room reflection |
+| [`pr.yml`](.github/workflows/pr.yml) | PR / push to `main` | three jobs at the same time: all unit tests with coverage, `devDebug` with lint, and `prodRelease` to prove R8 has not broken Gson/Room reflection. `Build, test and lint` passes when all three did |
 | [`release.yml`](.github/workflows/release.yml) | tag `v*`, or manual | check the commit, build a **signed** `bundleProdRelease`, verify the signature, wait for approval, upload to Google Play |
 | [`deploy-firebase.yml`](.github/workflows/deploy-firebase.yml) | change in `functions/`, `firestore.rules` or `firebase.json` on `main`, or manual | test the push job, wait for approval, deploy it and the Firestore rules |
 

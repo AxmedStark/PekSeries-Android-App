@@ -30,16 +30,8 @@ jobs:
       - name: Release check tests
         run: bash .github/scripts/check-release.test.sh
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
 
       - name: Code format and detekt
         run: ./gradlew --continue spotlessCheck detekt
@@ -91,19 +83,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Use the placeholder Firebase config
-        run: cp .github/ci/firebase-placeholder.json app/google-services.json
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
 
       # The coverage check fails under the minimum set in build.gradle.kts.
       - name: Unit tests and coverage
@@ -139,19 +120,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Use the placeholder Firebase config
-        run: cp .github/ci/firebase-placeholder.json app/google-services.json
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
 
       # The benchmark needs a phone to run, here it only has to compile.
       - name: Assemble devDebug and lint
@@ -174,19 +144,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Use the placeholder Firebase config
-        run: cp .github/ci/firebase-placeholder.json app/google-services.json
+      - name: Set up the build
+        uses: ./.github/actions/setup-build
 
       # Proves R8 has not broken Gson/Room reflection. The release variant went
       # unbuilt for months before 1.9.0 and did not even compile.
