@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.15] - 2026-12-24
+### Changed
+- **Push Job Libraries:** `firebase-admin` is updated from 12 to 14, and the job now uses its new API. The old call no longer exists there and would have stopped every notification. A new test runs the whole function, so CI catches this kind of break.
+
 ## [1.11.14] - 2026-12-24
 ### Added
 - **detekt:** every pull request now checks the Kotlin code for common problems. Older findings are listed in `config/detekt/baseline.xml`, so only new ones fail.
