@@ -5,7 +5,9 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.model.SearchResponseItem
+import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeExternalsDto
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.model.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
@@ -40,17 +42,17 @@ class ShowRepositoryImplTest {
 
         val shows = (repository.getAiringToday(LoadFrom.Server) as PekResult.Success).data
 
-        assertThat(shows.map { it.id }).containsExactly("1", "2").inOrder()
+        assertThat(shows.map { it.id }).containsExactly(TmdbId("1"), TmdbId("2")).inOrder()
     }
 
     @Test
     fun `a subscribed show is marked by its TMDB id`() = runTest {
         givenPage(1, 2)
-        subscriptions.subscribedTmdbIdsResult = PekResult.Success(setOf("2"))
+        subscriptions.subscribedTmdbIdsResult = PekResult.Success(setOf(TmdbId("2")))
 
         val shows = (repository.getAiringToday(LoadFrom.Server) as PekResult.Success).data
 
-        assertThat(shows.filter { it.isSubscribed }.map { it.id }).containsExactly("2")
+        assertThat(shows.filter { it.isSubscribed }.map { it.id }).containsExactly(TmdbId("2"))
     }
 
     @Test
@@ -88,7 +90,7 @@ class ShowRepositoryImplTest {
         val saved = (repository.getAiringToday(LoadFrom.Saved) as PekResult.Success).data
         val fresh = (repository.getAiringToday(LoadFrom.Server) as PekResult.Success).data
 
-        assertThat((saved + fresh).map { it.id }).containsExactly("1", "2").inOrder()
+        assertThat((saved + fresh).map { it.id }).containsExactly(TmdbId("1"), TmdbId("2")).inOrder()
     }
 
     /** The list uses the ids as keys, and Compose crashes on two equal keys. */
@@ -98,7 +100,7 @@ class ShowRepositoryImplTest {
 
         val shows = (repository.getAiringToday(LoadFrom.Server) as PekResult.Success).data
 
-        assertThat(shows.map { it.id }).containsExactly("1", "2").inOrder()
+        assertThat(shows.map { it.id }).containsExactly(TmdbId("1"), TmdbId("2")).inOrder()
     }
 
     /** The normal request reuses an answer for as long as the server allows, so it has no rule. */
@@ -107,9 +109,9 @@ class ShowRepositoryImplTest {
         coEvery { tvMazeApi.getShowEpisodes("1", null) } returns listOf(TestData.episode("new"))
         coEvery { tvMazeApi.getShowEpisodes("1", CacheRule.SAVED_ONLY) } returns listOf(TestData.episode("saved"))
 
-        assertThat(repository.getEpisodes("1")).isEqualTo(PekResult.Success(listOf(TestData.episode("new"))))
+        assertThat(repository.getEpisodes(TvMazeId("1"))).isEqualTo(PekResult.Success(listOf(TestData.episode("new"))))
         assertThat(
-            repository.getEpisodes("1", savedOnly = true),
+            repository.getEpisodes(TvMazeId("1"), savedOnly = true),
         ).isEqualTo(PekResult.Success(listOf(TestData.episode("saved"))))
     }
 
@@ -118,15 +120,17 @@ class ShowRepositoryImplTest {
         coEvery { tmdbApi.getShowDetails("1", any(), null, any(), any()) } returns detailsDto("new")
         coEvery { tmdbApi.getShowDetails("1", any(), CacheRule.SAVED_ONLY, any(), any()) } returns detailsDto("saved")
 
-        assertThat(repository.getShowDetails("1").getOrNull()?.title).isEqualTo("new")
-        assertThat(repository.getShowDetails("1", savedOnly = true).getOrNull()?.title).isEqualTo("saved")
+        assertThat(repository.getShowDetails(TmdbId("1")).getOrNull()?.title).isEqualTo("new")
+        assertThat(repository.getShowDetails(TmdbId("1"), savedOnly = true).getOrNull()?.title).isEqualTo("saved")
     }
 
     @Test
     fun `the TVMaze id is found by the IMDb id first`() = runTest {
         coEvery { tvMazeApi.getTvMazeShowByImdb("tt1", null) } returns mazeShow(10)
 
-        assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2))).isEqualTo(PekResult.Success("10"))
+        assertThat(
+            repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2)),
+        ).isEqualTo(PekResult.Success(TvMazeId("10")))
     }
 
     @Test
@@ -134,7 +138,9 @@ class ShowRepositoryImplTest {
         coEvery { tvMazeApi.getTvMazeShowByImdb("tt1", null) } throws httpError(404)
         coEvery { tvMazeApi.getTvMazeShowByTvdb(2, null) } returns mazeShow(20)
 
-        assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2))).isEqualTo(PekResult.Success("20"))
+        assertThat(
+            repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2)),
+        ).isEqualTo(PekResult.Success(TvMazeId("20")))
     }
 
     @Test
@@ -142,7 +148,9 @@ class ShowRepositoryImplTest {
         coEvery { tvMazeApi.searchSeries("Dark", null) } returns
             listOf(SearchResponseItem(1.0, mazeShow(1, "Dark Matter")), SearchResponseItem(0.9, mazeShow(30, "dark")))
 
-        assertThat(repository.findTvMazeId(details(imdbId = "", tvdbId = null))).isEqualTo(PekResult.Success("30"))
+        assertThat(
+            repository.findTvMazeId(details(imdbId = "", tvdbId = null)),
+        ).isEqualTo(PekResult.Success(TvMazeId("30")))
     }
 
     @Test
@@ -161,7 +169,7 @@ class ShowRepositoryImplTest {
             listOf(SearchResponseItem(1.0, mazeShow(30, "Dark")))
 
         assertThat(repository.findTvMazeId(details(imdbId = "tt1", tvdbId = 2), savedOnly = true))
-            .isEqualTo(PekResult.Success("30"))
+            .isEqualTo(PekResult.Success(TvMazeId("30")))
     }
 
     /** Only the saved answers are stubbed, so asking the server would fail this test. */
@@ -172,7 +180,7 @@ class ShowRepositoryImplTest {
         coEvery { tmdbApi.findByExternalId("tt1", any(), CacheRule.SAVED_ONLY, any()) } returns
             TmdbFindResponse(listOf(listItem(1000)))
 
-        assertThat(repository.findTmdbId("10", savedOnly = true)).isEqualTo(PekResult.Success("1000"))
+        assertThat(repository.findTmdbId(TvMazeId("10"), savedOnly = true)).isEqualTo(PekResult.Success(TmdbId("1000")))
     }
 
     private fun details(imdbId: String? = null, tvdbId: Int? = null) =

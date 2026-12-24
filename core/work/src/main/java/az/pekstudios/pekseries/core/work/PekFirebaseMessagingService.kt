@@ -11,6 +11,7 @@ import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.database.NotificationEntity
 import az.pekstudios.pekseries.core.domain.di.ApplicationScope
 import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.ui.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -40,7 +41,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
 
         val title = message.data["title"] ?: getString(R.string.notification_default_title)
         val body = message.data["body"] ?: getString(R.string.notification_default_body)
-        val showId = message.data["showId"]
+        val showId = message.data["showId"]?.let(PekDeepLink::showId)
 
         // onMessageReceived already runs off the main thread, and the process may
         // be torn down as soon as it returns. Blocking here guarantees the write
@@ -49,7 +50,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
         runBlocking {
             runCatching {
                 notificationDao.insertNotification(
-                    NotificationEntity(title = title, body = body, showId = showId),
+                    NotificationEntity(title = title, body = body, showId = showId?.value),
                 )
             }.onFailure { Timber.e(it, "Failed to persist notification") }
         }
@@ -72,7 +73,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
         applicationScope.launch { topicSynchronizer.reconcile() }
     }
 
-    private fun showNotification(title: String, message: String, showId: String?) {
+    private fun showNotification(title: String, message: String, showId: TvMazeId?) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(
             NotificationChannel(
@@ -94,7 +95,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
 
         // Keyed on the show so a second episode notification replaces the first
         // rather than stacking up an unbounded list of entries.
-        val notificationId = showId?.hashCode() ?: Random.nextInt()
+        val notificationId = showId?.value?.hashCode() ?: Random.nextInt()
         notificationManager.notify(notificationId, notification)
     }
 
@@ -103,7 +104,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
      * Without a contentIntent — which is what was missing — tapping the
      * notification did nothing at all.
      */
-    private fun deepLinkIntent(showId: String): PendingIntent {
+    private fun deepLinkIntent(showId: TvMazeId): PendingIntent {
         val intent = Intent(Intent.ACTION_VIEW, PekDeepLink.showUri(showId).toUri()).apply {
             setPackage(packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -111,7 +112,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
 
         return PendingIntent.getActivity(
             this,
-            showId.hashCode(),
+            showId.value.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

@@ -7,6 +7,7 @@ import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Episode
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.model.WatchStats
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -33,7 +34,7 @@ class GetWatchStatsUseCase @Inject constructor(
             is PekResult.Failure -> ids
         }
 
-    private suspend fun countEpisodes(ids: Set<String>, from: LoadFrom): PekResult<WatchStats> {
+    private suspend fun countEpisodes(ids: Set<TvMazeId>, from: LoadFrom): PekResult<WatchStats> {
         val perShow = coroutineScope {
             ids.map { id -> async { episodesOf(id, from) } }.awaitAll()
         }
@@ -50,7 +51,7 @@ class GetWatchStatsUseCase @Inject constructor(
         )
     }
 
-    private suspend fun episodesOf(id: String, from: LoadFrom): PekResult<List<Episode>> = when (from) {
+    private suspend fun episodesOf(id: TvMazeId, from: LoadFrom): PekResult<List<Episode>> = when (from) {
         LoadFrom.Saved -> showRepository.getEpisodes(id, savedOnly = true)
 
         LoadFrom.Server -> {

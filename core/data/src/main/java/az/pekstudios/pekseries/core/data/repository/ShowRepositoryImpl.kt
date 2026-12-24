@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.core.data.repository
 
+import az.pekstudios.pekseries.core.data.mapper.showId
 import az.pekstudios.pekseries.core.data.mapper.toShow
 import az.pekstudios.pekseries.core.data.mapper.toShowDetails
 import az.pekstudios.pekseries.core.data.runCatchingData
@@ -15,6 +16,8 @@ import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.network.BuildConfig
 import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
@@ -60,18 +63,18 @@ class ShowRepositoryImpl @Inject constructor(
     override suspend fun search(query: String): PekResult<List<Show>> = runCatchingData("search") {
         val subscribedIds = subscriptionRepository.getSubscribedIds(LoadFrom.Server).getOrDefault(emptySet())
         tvMazeApi.searchSeries(query).map { item ->
-            item.show.toShow(isSubscribed = subscribedIds.contains(item.show.id.toString()))
+            item.show.toShow(isSubscribed = item.show.showId in subscribedIds)
         }
     }
 
-    override suspend fun getShowDetails(tmdbId: String, savedOnly: Boolean): PekResult<ShowDetails> =
+    override suspend fun getShowDetails(tmdbId: TmdbId, savedOnly: Boolean): PekResult<ShowDetails> =
         runCatchingData("getShowDetails") {
-            tmdbApi.getShowDetails(tmdbId, apiKey, savedOnlyRule(savedOnly)).toShowDetails()
+            tmdbApi.getShowDetails(tmdbId.value, apiKey, savedOnlyRule(savedOnly)).toShowDetails()
         }
 
-    override suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean): PekResult<List<Episode>> =
+    override suspend fun getEpisodes(tvMazeId: TvMazeId, savedOnly: Boolean): PekResult<List<Episode>> =
         runCatchingData("getEpisodes") {
-            tvMazeApi.getShowEpisodes(tvMazeId, savedOnlyRule(savedOnly)).reversed()
+            tvMazeApi.getShowEpisodes(tvMazeId.value, savedOnlyRule(savedOnly)).reversed()
         }
 
     /**
@@ -79,7 +82,7 @@ class ShowRepositoryImpl @Inject constructor(
      * Each strategy is attempted separately because TVMaze answers a miss with
      * 404 rather than an empty body.
      */
-    override suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean): PekResult<String> {
+    override suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean): PekResult<TvMazeId> {
         val cacheRule = savedOnlyRule(savedOnly)
 
         val byExternalId = details.imdbId?.takeIf(String::isNotEmpty)?.let { imdb ->
@@ -87,23 +90,23 @@ class ShowRepositoryImpl @Inject constructor(
         } ?: details.tvdbId?.let { tvdb ->
             runCatchingData("findTvMazeId(tvdb)") { tvMazeApi.getTvMazeShowByTvdb(tvdb, cacheRule) }.getOrNull()
         }
-        if (byExternalId != null) return PekResult.Success(byExternalId.id.toString())
+        if (byExternalId != null) return PekResult.Success(byExternalId.showId)
 
         return runCatchingData("findTvMazeId(search)") {
             tvMazeApi.searchSeries(details.title, cacheRule)
                 .firstOrNull { it.show.name.equals(details.title, ignoreCase = true) }
-                ?.show?.id?.toString()
+                ?.show?.showId
         }.orNotFound()
     }
 
-    override suspend fun findTmdbId(tvMazeId: String, savedOnly: Boolean): PekResult<String> =
+    override suspend fun findTmdbId(tvMazeId: TvMazeId, savedOnly: Boolean): PekResult<TmdbId> =
         runCatchingData("findTmdbId") {
             val cacheRule = savedOnlyRule(savedOnly)
-            val imdbId = tvMazeApi.getShowById(tvMazeId, cacheRule).externals?.imdb
+            val imdbId = tvMazeApi.getShowById(tvMazeId.value, cacheRule).externals?.imdb
             if (imdbId.isNullOrEmpty()) {
                 null
             } else {
-                tmdbApi.findByExternalId(imdbId, apiKey, cacheRule).tv_results.firstOrNull()?.id?.toString()
+                tmdbApi.findByExternalId(imdbId, apiKey, cacheRule).tv_results.firstOrNull()?.showId
             }
         }.orNotFound()
 
@@ -127,7 +130,7 @@ class ShowRepositoryImpl @Inject constructor(
             val subscribed = subscribedIds.await()
             dtos.distinctBy { it.id }
                 .take(PAGE_LIMIT)
-                .map { it.toShow(isNew = isNew, isSubscribed = it.id.toString() in subscribed) }
+                .map { it.toShow(isNew = isNew, isSubscribed = it.showId in subscribed) }
         }
     }
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Episode
+import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.theme.DarkBg
@@ -35,7 +36,7 @@ import kotlin.collections.isNotEmpty
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewModel = hiltViewModel()) {
+fun DetailScreen(showId: ShowId, onBackClick: () -> Unit, viewModel: DetailViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val episodes = uiState.episodes

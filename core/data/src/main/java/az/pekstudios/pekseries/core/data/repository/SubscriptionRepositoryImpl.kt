@@ -9,6 +9,8 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -31,19 +33,19 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val messaging: FirebaseMessaging,
 ) : SubscriptionRepository {
 
-    override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<String>> =
-        withSubscriptions(from) { snapshot -> snapshot.map { it.id }.toSet() }
+    override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<TvMazeId>> =
+        withSubscriptions(from) { docs -> docs.map { it.tvMazeId }.toSet() }
 
     override suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>> = withSubscriptions(from) { docs ->
-        loadEach(docs) { id -> tvMazeApi.getShowById(id, from.cacheRule()).toShow(isSubscribed = true) }
+        loadEach(docs) { id -> tvMazeApi.getShowById(id.value, from.cacheRule()).toShow(isSubscribed = true) }
     }
 
     override suspend fun getUpcomingEpisodes(from: LoadFrom): PekResult<List<Show>> = withSubscriptions(from) { docs ->
         val now = Instant.now()
 
         val shows = loadEach(docs) { id ->
-            val show = tvMazeApi.getShowById(id, from.cacheRule())
-            val next = tvMazeApi.getShowEpisodes(id, from.cacheRule()).firstOrNull { episode ->
+            val show = tvMazeApi.getShowById(id.value, from.cacheRule())
+            val next = tvMazeApi.getShowEpisodes(id.value, from.cacheRule()).firstOrNull { episode ->
                 episode.airstamp?.let { Instant.parse(it).isAfter(now) } == true
             }
 
@@ -64,9 +66,9 @@ class SubscriptionRepositoryImpl @Inject constructor(
      * One bad id must not fail the whole watchlist, so a show that cannot be loaded
      * is left out. If that is every show, something else is wrong and it throws.
      */
-    private suspend fun <T> loadEach(docs: List<DocumentSnapshot>, load: suspend (id: String) -> T): List<T> {
+    private suspend fun <T> loadEach(docs: List<DocumentSnapshot>, load: suspend (id: TvMazeId) -> T): List<T> {
         // Batched so a large watchlist does not trip TVMaze's rate limit.
-        val results = docs.map { it.id }.chunked(REQUEST_CHUNK_SIZE).flatMap { chunk ->
+        val results = docs.map { it.tvMazeId }.chunked(REQUEST_CHUNK_SIZE).flatMap { chunk ->
             coroutineScope {
                 chunk.map { id -> async { runCatching { load(id) } } }.awaitAll()
             }
@@ -76,20 +78,21 @@ class SubscriptionRepositoryImpl @Inject constructor(
         return results.filter { it.isSuccess }.map { it.getOrThrow() }
     }
 
-    override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>> =
-        withSubscriptions(from) { docs -> docs.mapNotNull { it.getString(TMDB_ID) }.toSet() }
+    override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<TmdbId>> =
+        withSubscriptions(from) { docs -> docs.mapNotNull { it.tmdbId }.toSet() }
 
-    override suspend fun getIdsWithoutTmdbId(): PekResult<Set<String>> =
-        withSubscriptions { docs -> docs.filter { it.getString(TMDB_ID) == null }.map { it.id }.toSet() }
+    override suspend fun getIdsWithoutTmdbId(): PekResult<Set<TvMazeId>> =
+        withSubscriptions { docs -> docs.filter { it.tmdbId == null }.map { it.tvMazeId }.toSet() }
 
-    override suspend fun saveTmdbId(tvMazeId: String, tmdbId: String): PekResult<Unit> = runCatchingData("saveTmdbId") {
-        // Not set(): that would bring back a subscription removed in the meantime.
-        subscriptionsOrThrow().document(tvMazeId).update(TMDB_ID, tmdbId).await()
-    }
+    override suspend fun saveTmdbId(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Unit> =
+        runCatchingData("saveTmdbId") {
+            // Not set(): that would bring back a subscription removed in the meantime.
+            subscriptionsOrThrow().document(tvMazeId.value).update(TMDB_ID, tmdbId.value).await()
+        }
 
-    override suspend fun isSubscribed(tvMazeId: String, from: LoadFrom): PekResult<Boolean> =
+    override suspend fun isSubscribed(tvMazeId: TvMazeId, from: LoadFrom): PekResult<Boolean> =
         runCatchingData("isSubscribed") {
-            val document = subscriptionsOrThrow().document(tvMazeId)
+            val document = subscriptionsOrThrow().document(tvMazeId.value)
             val request = when (from) {
                 LoadFrom.Saved -> document.get(Source.CACHE)
                 LoadFrom.Server -> document.get()
@@ -97,9 +100,9 @@ class SubscriptionRepositoryImpl @Inject constructor(
             request.await().exists()
         }
 
-    override suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean> =
+    override suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean> =
         runCatchingData("toggleSubscription") {
-            val document = subscriptionsOrThrow().document(tvMazeId)
+            val document = subscriptionsOrThrow().document(tvMazeId.value)
 
             if (document.get().await().exists()) {
                 document.delete().await()
@@ -108,8 +111,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
             } else {
                 document.set(
                     mapOf(
-                        "showId" to tvMazeId,
-                        TMDB_ID to tmdbId,
+                        "showId" to tvMazeId.value,
+                        TMDB_ID to tmdbId.value,
                         "addedAt" to System.currentTimeMillis(),
                     ),
                 ).await()
@@ -126,7 +129,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
      * turns notifications off.
      */
     override suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit> = runCatchingData("setTopicsEnabled") {
-        val ids = subscriptionsOrThrow().get().await().map { it.id }
+        val ids = subscriptionsOrThrow().get().await().map { it.tvMazeId }
 
         coroutineScope {
             ids.map { id ->
@@ -163,7 +166,11 @@ class SubscriptionRepositoryImpl @Inject constructor(
         transform(request.await().documents)
     }
 
-    private fun topicFor(tvMazeId: String) = "$TOPIC_PREFIX$tvMazeId"
+    private val DocumentSnapshot.tvMazeId: TvMazeId get() = TvMazeId(id)
+
+    private val DocumentSnapshot.tmdbId: TmdbId? get() = getString(TMDB_ID)?.let(::TmdbId)
+
+    private fun topicFor(tvMazeId: TvMazeId) = TOPIC_PREFIX + tvMazeId.value
 
     private companion object {
         const val USERS = "users"

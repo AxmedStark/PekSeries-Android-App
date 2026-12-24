@@ -7,6 +7,8 @@ import az.pekstudios.pekseries.core.domain.repository.ShowRepository
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowDetails
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 
 /**
  * Hand-written fake rather than a mock: the tests care about what the ViewModel
@@ -28,28 +30,28 @@ class FakeShowRepository : ShowRepository {
     var searchResult: PekResult<List<Show>> = PekResult.Success(emptyList())
     var detailsResult: PekResult<ShowDetails> = PekResult.Success(TestData.details())
     var episodesResult: PekResult<List<Episode>> = PekResult.Success(emptyList())
-    var tvMazeIdResult: PekResult<String> = PekResult.Success("1")
-    var tmdbIdResult: PekResult<String> = PekResult.Success("1")
+    var tvMazeIdResult: PekResult<TvMazeId> = PekResult.Success(TvMazeId("1"))
+    var tmdbIdResult: PekResult<TmdbId> = PekResult.Success(TmdbId("1"))
 
     /** Answer requests for saved data. By default nothing is saved. */
     var savedDetailsResult: PekResult<ShowDetails> = PekResult.Failure(DataError.Server)
-    var savedTvMazeIdResult: PekResult<String> = PekResult.Failure(DataError.Server)
-    var savedTmdbIdResult: PekResult<String> = PekResult.Failure(DataError.Server)
+    var savedTvMazeIdResult: PekResult<TvMazeId> = PekResult.Failure(DataError.Server)
+    var savedTmdbIdResult: PekResult<TmdbId> = PekResult.Failure(DataError.Server)
 
     /** Runs before the server answers with the details; suspend in it to simulate a slow response. */
     var beforeDetails: suspend () -> Unit = {}
 
-    /** Per-show overrides of [tmdbIdResult], by TVMaze id. */
-    val tmdbIdsByTvMazeId = mutableMapOf<String, PekResult<String>>()
+    /** Per-show overrides of [tmdbIdResult]. */
+    val tmdbIdsByTvMazeId = mutableMapOf<TvMazeId, PekResult<TmdbId>>()
 
     /** Runs before airing today answers; suspend in it to simulate a slow response. */
     var beforeAiringToday: suspend () -> Unit = {}
 
     /** Per-show episode overrides, for the watch-stats tests. */
-    val episodesById = mutableMapOf<String, List<Episode>>()
+    val episodesById = mutableMapOf<TvMazeId, List<Episode>>()
 
-    /** Answer requests for saved episodes, by TVMaze id. A show missing here has nothing saved. */
-    val savedEpisodesById = mutableMapOf<String, List<Episode>>()
+    /** Answer requests for saved episodes. A show missing here has nothing saved. */
+    val savedEpisodesById = mutableMapOf<TvMazeId, List<Episode>>()
 
     var lastDiscoverArgs: Triple<String?, String?, String?>? = null
     val searchQueries = mutableListOf<String>()
@@ -84,13 +86,13 @@ class FakeShowRepository : ShowRepository {
         return searchResult
     }
 
-    override suspend fun getShowDetails(tmdbId: String, savedOnly: Boolean): PekResult<ShowDetails> {
+    override suspend fun getShowDetails(tmdbId: TmdbId, savedOnly: Boolean): PekResult<ShowDetails> {
         if (savedOnly) return savedDetailsResult
         beforeDetails()
         return detailsResult
     }
 
-    override suspend fun getEpisodes(tvMazeId: String, savedOnly: Boolean): PekResult<List<Episode>> {
+    override suspend fun getEpisodes(tvMazeId: TvMazeId, savedOnly: Boolean): PekResult<List<Episode>> {
         val episodes = if (savedOnly) savedEpisodesById[tvMazeId] else episodesById[tvMazeId]
         return when {
             episodes != null -> PekResult.Success(episodes)
@@ -102,7 +104,7 @@ class FakeShowRepository : ShowRepository {
     override suspend fun findTvMazeId(details: ShowDetails, savedOnly: Boolean) =
         if (savedOnly) savedTvMazeIdResult else tvMazeIdResult
 
-    override suspend fun findTmdbId(tvMazeId: String, savedOnly: Boolean) =
+    override suspend fun findTmdbId(tvMazeId: TvMazeId, savedOnly: Boolean) =
         if (savedOnly) savedTmdbIdResult else tmdbIdsByTvMazeId[tvMazeId] ?: tmdbIdResult
 
     fun failEverythingWith(error: DataError) {

@@ -5,3 +5,7 @@ plugins {
 android {
     namespace = "az.pekstudios.pekseries.core.model"
 }
+
+dependencies {
+    testImplementation(libs.truth)
+}

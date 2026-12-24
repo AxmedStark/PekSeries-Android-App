@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.PekLoadingView
@@ -38,7 +39,7 @@ import java.time.Year
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
-    onNavigateToDetail: (String) -> Unit = {},
+    onNavigateToDetail: (ShowId) -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
 ) {
@@ -190,7 +191,7 @@ fun HomeScreen(
             when (val state = uiState) {
                 is HomeUiState.Success ->
                     // Keys keep the scroll position when the new list replaces the saved one.
-                    items(state.shows, key = { it.id }) {
+                    items(state.shows, key = { it.id.key }) {
                         HomeShowCard(it) { onNavigateToDetail(it.id) }
                         Spacer(modifier = Modifier.height(12.dp))
                     }

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.theme.*
@@ -38,7 +39,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: WatchlistViewModel = hiltViewModel()) {
+fun WatchListScreen(onNavigateToDetail: (ShowId) -> Unit = {}, viewModel: WatchlistViewModel = hiltViewModel()) {
     val tabs = listOf("Upcoming", "Subscriptions")
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val coroutineScope = rememberCoroutineScope()
@@ -122,7 +123,7 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(16.dp),
                                 ) {
-                                    items(todayEpisodes, key = { it.id }) { show ->
+                                    items(todayEpisodes, key = { it.id.key }) { show ->
                                         WatchlistCard(show = show, onClick = { onNavigateToDetail(show.id) })
                                     }
                                 }
@@ -139,7 +140,7 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
                                     modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(16.dp),
                                 ) {
-                                    items(subscriptions, key = { it.id }) { show ->
+                                    items(subscriptions, key = { it.id.key }) { show ->
                                         SubscriptionCard(show = show, onClick = { onNavigateToDetail(show.id) })
                                     }
                                 }

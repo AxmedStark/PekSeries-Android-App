@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.36] - 2026-12-25
+### Changed
+- **Show Ids:** TMDB and TVMaze ids now have their own types in the code, so the build fails when one is used in place of the other. Nothing changes in the app, and saved subscriptions, notifications and links stay the same.
+
 ## [1.11.35] - 2026-12-25
 ### Removed
 - **Email Sign-In:** Google is now the only way to sign in. The email and password fields, "Create Account" and "Forgot password?" are gone. Anyone who is already signed in stays signed in.
