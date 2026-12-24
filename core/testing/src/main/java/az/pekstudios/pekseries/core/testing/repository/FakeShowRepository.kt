@@ -24,6 +24,9 @@ class FakeShowRepository : ShowRepository {
     var tvMazeIdResult: PekResult<String> = PekResult.Success("1")
     var tmdbIdResult: PekResult<String> = PekResult.Success("1")
 
+    /** Per-show overrides of [tmdbIdResult], by TVMaze id. */
+    val tmdbIdsByTvMazeId = mutableMapOf<String, PekResult<String>>()
+
     /** Runs before airing today answers; suspend in it to simulate a slow response. */
     var beforeAiringToday: suspend () -> Unit = {}
 
@@ -59,7 +62,7 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun findTvMazeId(details: ShowDetails) = tvMazeIdResult
 
-    override suspend fun findTmdbId(tvMazeId: String) = tmdbIdResult
+    override suspend fun findTmdbId(tvMazeId: String) = tmdbIdsByTvMazeId[tvMazeId] ?: tmdbIdResult
 
     fun failEverythingWith(error: DataError) {
         val failure = PekResult.Failure(error)

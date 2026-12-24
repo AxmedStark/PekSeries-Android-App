@@ -5,6 +5,11 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.26] - 2026-12-24
+### Changed
+- **Faster Home:** The Home lists need two requests instead of up to sixty. Each show used to be looked up on TVMaze only to see whether you are subscribed to it. Shows that TVMaze does not know are now listed too.
+- **TMDB Id in Subscriptions:** A subscription also stores the show's TMDB id. The app adds it to older subscriptions in the background after sign-in.
+
 ## [1.11.25] - 2026-12-24
 ### Added
 - **Startup Benchmark:** The new `:benchmark` module measures how long a cold start takes, on a release-like build that installs without the release key. The Home screen now reports when its shows are loaded.

@@ -201,9 +201,11 @@ app uses both, which means TMDB ids must be translated to TVMaze ids before
 episodes or subscriptions are available — via IMDb id, then TVDB id, then a name
 search.
 
-> **Known cost.** `ShowRepositoryImpl.enrich()` resolves that id per show, so a
-> 15-item page can mean up to 60 upstream calls. This is the main source of
-> TVMaze 429s and is marked `TODO(perf)`; it wants a persisted id cache.
+That costs several calls per show, so it happens only when a show is opened. The
+Home lists do not need it: a subscription stores both ids, in
+`users/{userId}/subscriptions/{tvMazeId}` with the field `tmdbId`, and Home marks
+subscribed shows by their TMDB id. `TmdbIdBackfill` adds the field to
+subscriptions that were saved without it, on app start and after sign-in.
 
 ## Testing
 

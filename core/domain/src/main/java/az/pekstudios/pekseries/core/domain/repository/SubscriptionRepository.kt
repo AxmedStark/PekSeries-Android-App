@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.core.domain.repository
 
+import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.model.Show
 
@@ -18,8 +19,20 @@ interface SubscriptionRepository {
 
     suspend fun isSubscribed(tvMazeId: String): PekResult<Boolean>
 
+    /**
+     * The TMDB ids of the subscribed shows. A subscription saved before the app
+     * stored this id is missing here until [SubscriptionBackfill] adds it.
+     */
+    suspend fun getSubscribedTmdbIds(): PekResult<Set<String>>
+
+    /** TVMaze ids of the subscriptions that have no TMDB id stored yet. */
+    suspend fun getIdsWithoutTmdbId(): PekResult<Set<String>>
+
+    /** Fails with [DataError.NotFound] if the show is no longer subscribed to. */
+    suspend fun saveTmdbId(tvMazeId: String, tmdbId: String): PekResult<Unit>
+
     /** @return the new subscription state. */
-    suspend fun toggleSubscription(tvMazeId: String): PekResult<Boolean>
+    suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean>
 
     /** Re-subscribes FCM topics after a login, since topics are per-install. */
     suspend fun syncTopicsWithFcm(): PekResult<Unit>

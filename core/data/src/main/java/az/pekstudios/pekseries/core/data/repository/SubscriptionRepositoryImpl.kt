@@ -72,11 +72,22 @@ class SubscriptionRepositoryImpl @Inject constructor(
         shows.filterNotNull().sortedBy { it.airTimeMs }
     }
 
+    override suspend fun getSubscribedTmdbIds(): PekResult<Set<String>> =
+        withSubscriptions { docs -> docs.mapNotNull { it.getString(TMDB_ID) }.toSet() }
+
+    override suspend fun getIdsWithoutTmdbId(): PekResult<Set<String>> =
+        withSubscriptions { docs -> docs.filter { it.getString(TMDB_ID) == null }.map { it.id }.toSet() }
+
+    override suspend fun saveTmdbId(tvMazeId: String, tmdbId: String): PekResult<Unit> = runCatchingData("saveTmdbId") {
+        // Not set(): that would bring back a subscription removed in the meantime.
+        subscriptionsOrThrow().document(tvMazeId).update(TMDB_ID, tmdbId).await()
+    }
+
     override suspend fun isSubscribed(tvMazeId: String): PekResult<Boolean> = runCatchingData("isSubscribed") {
         subscriptionsOrThrow().document(tvMazeId).get().await().exists()
     }
 
-    override suspend fun toggleSubscription(tvMazeId: String): PekResult<Boolean> =
+    override suspend fun toggleSubscription(tvMazeId: String, tmdbId: String): PekResult<Boolean> =
         runCatchingData("toggleSubscription") {
             val document = subscriptionsOrThrow().document(tvMazeId)
 
@@ -88,6 +99,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 document.set(
                     mapOf(
                         "showId" to tvMazeId,
+                        TMDB_ID to tmdbId,
                         "addedAt" to System.currentTimeMillis(),
                     ),
                 ).await()
@@ -141,6 +153,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private companion object {
         const val USERS = "users"
         const val SUBSCRIPTIONS = "subscriptions"
+        const val TMDB_ID = "tmdbId"
         const val TOPIC_PREFIX = "show_"
         const val REQUEST_CHUNK_SIZE = 5
     }

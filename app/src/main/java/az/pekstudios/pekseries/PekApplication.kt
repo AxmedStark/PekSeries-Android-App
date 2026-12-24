@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries
 
 import android.app.Application
+import az.pekstudios.pekseries.core.domain.repository.SubscriptionBackfill
 import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.HiltAndroidApp
@@ -12,6 +13,9 @@ class PekApplication : Application() {
 
     @Inject
     lateinit var topicSynchronizer: TopicSynchronizer
+
+    @Inject
+    lateinit var subscriptionBackfill: SubscriptionBackfill
 
     override fun onCreate() {
         super.onCreate()
@@ -27,5 +31,6 @@ class PekApplication : Application() {
         // reinstall or token rotation orphans them all. Reconciling on every
         // start (not only at sign-in) is what makes push delivery self-healing.
         topicSynchronizer.start()
+        subscriptionBackfill.start()
     }
 }
