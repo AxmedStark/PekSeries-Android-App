@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.ui.component.toUserMessage
 import az.pekstudios.pekseries.core.ui.theme.DarkBg
 import az.pekstudios.pekseries.core.ui.theme.PekYellow
@@ -37,7 +38,7 @@ import com.google.android.gms.common.api.ApiException
 
 @Composable
 fun LoginScreen(loginViewModel: LoginViewModel = hiltViewModel()) {
-    val uiState by loginViewModel.uiState.collectAsState()
+    val uiState by loginViewModel.uiState.collectAsStateWithLifecycle()
     val isRegisterMode = uiState.mode == AuthMode.Register
     var passwordVisible by remember { mutableStateOf(false) }
     val context = LocalContext.current

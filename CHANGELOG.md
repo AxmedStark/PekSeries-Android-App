@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.30] - 2026-12-24
+### Changed
+- **Less Redrawing:** Show cards stay as they are when the server sends the same shows again, and the Watchlist placeholders no longer rebuild on every frame of their animation. Screens stop following updates while the app is in the background.
+
 ## [1.11.29] - 2026-12-24
 ### Added
 - **Watchlist Without Internet:** The Watchlist opens with the lists saved from the last time and says "No internet". When the connection is back, it updates by itself.

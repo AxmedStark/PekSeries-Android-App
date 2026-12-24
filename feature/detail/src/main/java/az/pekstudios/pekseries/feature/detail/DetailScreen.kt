@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.ui.theme.DarkBg
 import az.pekstudios.pekseries.core.ui.theme.Primary
@@ -33,7 +34,7 @@ import kotlin.collections.isNotEmpty
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewModel = hiltViewModel()) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val episodes = uiState.episodes
     val isLoading = uiState.isLoading
     val isSubscribed = uiState.isSubscribed
@@ -120,8 +121,9 @@ fun DetailScreen(showId: String, onBackClick: () -> Unit, viewModel: DetailViewM
                         Spacer(modifier = Modifier.height(24.dp))
 
                         if (showDetails != null) {
-                            val cleanSummary =
-                                showDetails!!.overview?.replace(Regex("<.*?>"), "") ?: "No description available."
+                            val cleanSummary = remember(showDetails) {
+                                showDetails.overview?.replace(Regex("<.*?>"), "") ?: "No description available."
+                            }
                             val rating =
                                 showDetails!!.rating?.let { String.format(Locale.US, "%.1f", it) + " ⭐" } ?: "No rating"
                             val genres = showDetails!!.genres.joinToString(", ")

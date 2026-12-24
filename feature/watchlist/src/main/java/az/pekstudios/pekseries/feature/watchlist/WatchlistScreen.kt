@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
@@ -41,8 +43,8 @@ fun WatchListScreen(onNavigateToDetail: (String) -> Unit = {}, viewModel: Watchl
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val coroutineScope = rememberCoroutineScope()
 
-    val uiState by viewModel.uiState.collectAsState()
-    val isOnline by viewModel.isOnline.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val isInitialLoading = uiState.isInitialLoading
     val isRefreshing = uiState.isRefreshing
     val todayEpisodes = uiState.upcoming
@@ -259,7 +261,7 @@ fun ShimmerWatchlistItem() {
 
 fun Modifier.shimmerEffect(): Modifier = composed {
     val transition = rememberInfiniteTransition(label = "shimmer")
-    val translateAnim by transition.animateFloat(
+    val translate = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(
@@ -268,15 +270,21 @@ fun Modifier.shimmerEffect(): Modifier = composed {
         ),
         label = "shimmer",
     )
-    background(
-        brush = Brush.linearGradient(
-            colors = listOf(
-                Color.Gray.copy(alpha = 0.3f),
-                Color.LightGray.copy(alpha = 0.1f),
-                Color.Gray.copy(alpha = 0.3f),
+    // Read while drawing: read any earlier, it would rebuild every placeholder on
+    // each frame of the animation.
+    drawBehind {
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = SHIMMER_COLORS,
+                start = Offset(10f, 10f),
+                end = Offset(translate.value, translate.value),
             ),
-            start = Offset(10f, 10f),
-            end = Offset(translateAnim, translateAnim),
-        ),
-    )
+        )
+    }
 }
+
+private val SHIMMER_COLORS = listOf(
+    Color.Gray.copy(alpha = 0.3f),
+    Color.LightGray.copy(alpha = 0.1f),
+    Color.Gray.copy(alpha = 0.3f),
+)
