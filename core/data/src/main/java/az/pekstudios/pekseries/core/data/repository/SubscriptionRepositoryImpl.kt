@@ -6,11 +6,13 @@ import az.pekstudios.pekseries.core.data.mapper.toUpcomingShow
 import az.pekstudios.pekseries.core.data.runCatchingData
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -72,8 +74,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
         shows.filterNotNull().sortedBy { it.airTimeMs }
     }
 
-    override suspend fun getSubscribedTmdbIds(): PekResult<Set<String>> =
-        withSubscriptions { docs -> docs.mapNotNull { it.getString(TMDB_ID) }.toSet() }
+    override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>> =
+        withSubscriptions(from) { docs -> docs.mapNotNull { it.getString(TMDB_ID) }.toSet() }
 
     override suspend fun getIdsWithoutTmdbId(): PekResult<Set<String>> =
         withSubscriptions { docs -> docs.filter { it.getString(TMDB_ID) == null }.map { it.id }.toSet() }
@@ -143,9 +145,14 @@ class SubscriptionRepositoryImpl @Inject constructor(
      * UI can prompt for login instead of claiming the watchlist is empty.
      */
     private suspend inline fun <T> withSubscriptions(
+        from: LoadFrom = LoadFrom.Server,
         crossinline transform: suspend (List<com.google.firebase.firestore.DocumentSnapshot>) -> T,
     ): PekResult<T> = runCatchingData("subscriptions") {
-        transform(subscriptionsOrThrow().get().await().documents)
+        val request = when (from) {
+            LoadFrom.Saved -> subscriptionsOrThrow().get(Source.CACHE)
+            LoadFrom.Server -> subscriptionsOrThrow().get()
+        }
+        transform(request.await().documents)
     }
 
     private fun topicFor(tvMazeId: String) = "$TOPIC_PREFIX$tvMazeId"

@@ -194,8 +194,9 @@ adb shell am instrument -w az.pekstudios.pekseries.benchmark/androidx.test.runne
 
 Do not use `connectedCheck` here: it removes the app afterwards, sign-in included.
 
-Compare only runs from the same phone and network. Being offline also counts as
-loaded, because Home then shows its error.
+Compare only runs from the same phone and network. Since 1.11.28 "loaded" means
+the saved shows are on screen, not that the server has answered. An error screen
+counts as loaded too.
 
 ## Crash reports
 

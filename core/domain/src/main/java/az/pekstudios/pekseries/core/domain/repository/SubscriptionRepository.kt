@@ -23,7 +23,7 @@ interface SubscriptionRepository {
      * The TMDB ids of the subscribed shows. A subscription saved before the app
      * stored this id is missing here until [SubscriptionBackfill] adds it.
      */
-    suspend fun getSubscribedTmdbIds(): PekResult<Set<String>>
+    suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>>
 
     /** TVMaze ids of the subscriptions that have no TMDB id stored yet. */
     suspend fun getIdsWithoutTmdbId(): PekResult<Set<String>>

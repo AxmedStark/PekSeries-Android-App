@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries.core.testing.repository
 
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
 
@@ -33,7 +34,7 @@ class FakeSubscriptionRepository : SubscriptionRepository {
 
     override suspend fun isSubscribed(tvMazeId: String) = isSubscribedResult
 
-    override suspend fun getSubscribedTmdbIds(): PekResult<Set<String>> {
+    override suspend fun getSubscribedTmdbIds(from: LoadFrom): PekResult<Set<String>> {
         beforeSubscribedTmdbIds()
         return subscribedTmdbIdsResult
     }
