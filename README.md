@@ -40,7 +40,7 @@ gitignored, so every developer supplies their own.
 
 ## Build variants
 
-Two flavors (`dev`, `prod`) times two build types gives four variants.
+Two flavors (`dev`, `prod`) times two main build types gives four variants.
 
 | Variant | Notes |
 |---|---|
@@ -48,6 +48,9 @@ Two flavors (`dev`, `prod`) times two build types gives four variants.
 | `devRelease` | Minified dev build — use this to check R8 has not broken anything. |
 | `prodDebug` | Production config, debuggable. |
 | `prodRelease` | What ships to Google Play. Minified, shrunk, signed when keys are present. |
+
+A third build type, `benchmark`, is `release` signed with the debug key, so it
+installs on any phone. It exists for the [startup benchmark](#startup-benchmark).
 
 By default `dev` shares its applicationId with `prod`, because the Firebase
 project has only one Android client registered. To install both side by side,
@@ -170,6 +173,29 @@ you choose another share. Raise it in Play Console once the release looks health
 The `mapping.txt` is uploaded to Play alongside the bundle so crash reports are
 deobfuscated, and kept as a build artifact for 90 days. Crashlytics gets its own
 copy during the build.
+
+## Startup benchmark
+
+`:benchmark` opens the app ten times from a cold start and measures how long the
+first frame and the loaded Home screen take. Use a real phone, emulator numbers
+mean nothing. Keep it charged and unlocked.
+
+```bash
+./gradlew :app:installProdBenchmark :benchmark:installBenchmark
+```
+
+Open the app once and sign in, otherwise it measures the login screen. If the
+install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the phone has a build
+signed with another key: uninstall that one first, which signs you out. Then:
+
+```bash
+adb shell am instrument -w az.pekstudios.pekseries.benchmark/androidx.test.runner.AndroidJUnitRunner
+```
+
+Do not use `connectedCheck` here: it removes the app afterwards, sign-in included.
+
+Compare only runs from the same phone and network. Being offline also counts as
+loaded, because Home then shows its error.
 
 ## Crash reports
 

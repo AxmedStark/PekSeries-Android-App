@@ -40,6 +40,7 @@ coilCompose = "2.7.0"
 timber = "5.0.1"
 
 # Testing
+benchmark = "1.5.0"
 espressoCore = "3.5.1"
 junit = "4.13.2"
 javaxInject = "1"
@@ -119,6 +120,7 @@ chucker-release = { module = "com.github.chuckerteam.chucker:library-no-op", ver
 
 # --- Testing ---
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
@@ -131,6 +133,7 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-test = { id = "com.android.test", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
@@ -144,6 +147,7 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 # Convention plugins provided by build-logic
 pekseries-android-application = { id = "pekseries.android.application" }
 pekseries-android-application-compose = { id = "pekseries.android.application.compose" }
+pekseries-android-benchmark = { id = "pekseries.android.benchmark" }
 pekseries-android-library = { id = "pekseries.android.library" }
 pekseries-android-library-compose = { id = "pekseries.android.library.compose" }
 pekseries-android-feature = { id = "pekseries.android.feature" }

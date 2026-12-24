@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.25] - 2026-12-24
+### Added
+- **Startup Benchmark:** The new `:benchmark` module measures how long a cold start takes, on a release-like build that installs without the release key. The Home screen now reports when its shows are loaded.
+
 ## [1.11.24] - 2026-12-24
 ### Added
 - **Crash Reports:** Release builds send crashes and unexpected errors to Firebase Crashlytics. Debug builds send nothing, and expected failures, such as being offline, are not reported.

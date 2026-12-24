@@ -3,6 +3,7 @@
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.android.test) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
@@ -45,10 +46,10 @@ spotless {
 }
 
 // One coverage report for the whole app. Every module measures its own tests,
-// see Coverage.kt in build-logic.
+// see Coverage.kt in build-logic. The two left out have no unit tests.
 dependencies {
     subprojects
-        .filter { it.buildFile.exists() && it.path != ":core:testing" }
+        .filter { it.buildFile.exists() && it.path !in setOf(":benchmark", ":core:testing") }
         .forEach { kover(it) }
 }
 

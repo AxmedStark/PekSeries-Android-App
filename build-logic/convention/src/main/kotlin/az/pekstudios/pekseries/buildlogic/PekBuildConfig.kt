@@ -20,6 +20,9 @@ object PekBuildConfig {
     const val TEST_RUNNER = "androidx.test.runner.AndroidJUnitRunner"
     const val CONSUMER_PROGUARD_FILE = "consumer-rules.pro"
 
+    /** The release-like build type that `:benchmark` measures. */
+    const val BENCHMARK_BUILD_TYPE = "benchmark"
+
     /**
      * Opt-in gradle property. When true the `dev` flavor installs as
      * `az.pekstudios.pekseries.debug`, side by side with the Play Store build.

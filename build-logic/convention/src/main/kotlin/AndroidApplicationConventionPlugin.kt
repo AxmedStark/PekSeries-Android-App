@@ -50,6 +50,15 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                         signingConfig = signingConfigs.getByName(RELEASE_SIGNING_CONFIG)
                     }
                 }
+
+                // The release build, but installable without the release key and
+                // open to the profiler. For :benchmark, never for users.
+                create(PekBuildConfig.BENCHMARK_BUILD_TYPE) {
+                    initWith(getByName("release"))
+                    signingConfig = signingConfigs.getByName("debug")
+                    matchingFallbacks += "release"
+                    isProfileable = true
+                }
             }
 
             buildFeatures {

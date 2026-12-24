@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.feature.home
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -79,6 +80,9 @@ fun HomeScreen(
     val coroutineScope = rememberCoroutineScope()
     val isAnyFilterApplied = selectedGenre != "Genre" || selectedType != "Type" || selectedYear != "Year"
     val isRefreshing = uiState is HomeUiState.Loading
+
+    // Ends the "time to full display" that :benchmark and Play Console measure.
+    ReportDrawnWhen { !isRefreshing }
 
     if (showBottomSheet) {
         ModalBottomSheet(
