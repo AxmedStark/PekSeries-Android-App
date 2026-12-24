@@ -7,6 +7,7 @@ hilt = "2.61"
 gms = "4.6.0"
 detekt = "1.23.8"
 spotless = "8.12.0"
+kover = "0.9.11"
 ktlint = "1.8.0"
 
 # AndroidX
@@ -52,6 +53,7 @@ turbine = "1.2.1"
 # --- Gradle plugins consumed as artifacts by build-logic convention plugins ---
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kover-gradlePlugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 ksp-gradlePlugin = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
 
 # --- AndroidX core ---
@@ -134,6 +136,7 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 google-services = { id = "com.google.gms.google-services", version.ref = "gms" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 
 # Convention plugins provided by build-logic
 pekseries-android-application = { id = "pekseries.android.application" }
