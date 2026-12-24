@@ -95,6 +95,7 @@ class DetailViewModelTest {
         vm.toggleSubscription()
 
         assertThat(vm.uiState.value.isSubscribed).isTrue()
+        assertThat(subscriptions.lastToggle).isEqualTo("1" to "123")
     }
 
     @Test

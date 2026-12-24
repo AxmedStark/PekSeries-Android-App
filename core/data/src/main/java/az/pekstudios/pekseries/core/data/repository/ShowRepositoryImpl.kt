@@ -20,7 +20,6 @@ import az.pekstudios.pekseries.core.network.remote.TmdbApi
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,26 +34,23 @@ class ShowRepositoryImpl @Inject constructor(
     private val apiKey = BuildConfig.TMDB_API_KEY
 
     override suspend fun getAiringToday(): PekResult<List<Show>> =
-        runCatchingData("getAiringToday") { tmdbApi.getAiringToday(apiKey).results }
-            .enrich(isNew = true)
+        loadPage("getAiringToday", isNew = true) { tmdbApi.getAiringToday(apiKey).results }
 
     override suspend fun getTrending(): PekResult<List<Show>> =
-        runCatchingData("getTrending") { tmdbApi.getTrending(apiKey).results }
-            .enrich()
+        loadPage("getTrending") { tmdbApi.getTrending(apiKey).results }
 
     override suspend fun getUpcomingPremieres(): PekResult<List<Show>> =
-        runCatchingData("getUpcomingPremieres") { tmdbApi.getOnTheAir(apiKey).results }
-            .enrich()
+        loadPage("getUpcomingPremieres") { tmdbApi.getOnTheAir(apiKey).results }
 
     override suspend fun discover(genreId: String?, year: String?, typeId: String?): PekResult<List<Show>> =
-        runCatchingData("discover") {
+        loadPage("discover") {
             tmdbApi.discoverShows(
                 apiKey = apiKey,
                 genreIds = genreId,
                 year = year,
                 type = typeId,
             ).results
-        }.enrich()
+        }
 
     override suspend fun search(query: String): PekResult<List<Show>> = runCatchingData("search") {
         val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
@@ -106,40 +102,24 @@ class ShowRepositoryImpl @Inject constructor(
     }.orNotFound()
 
     /**
-     * A TMDB entry needs a TVMaze id before it can be subscribed to, which costs
-     * extra calls per show, so the page is capped and resolved in parallel.
-     *
-     * Shows that do not resolve are left out. If that leaves nothing and any
-     * lookup really failed (rather than finding no match), the page is a failure.
-     *
-     * TODO(perf): still N+1 — 15 shows can mean up to 60 upstream calls, and is
-     *  the main source of TVMaze 429s. A persisted id cache would remove it.
+     * Loads a page of TMDB shows and marks the ones the user is subscribed to.
+     * The two requests run side by side, and a failure to read the subscriptions
+     * only costs the marks, not the page.
      */
-    private suspend fun PekResult<List<TmdbShowDto>>.enrich(isNew: Boolean = false): PekResult<List<Show>> {
-        val dtos = when (this) {
-            is PekResult.Failure -> return this
-            is PekResult.Success -> data
+    private suspend fun loadPage(
+        tag: String,
+        isNew: Boolean = false,
+        request: suspend () -> List<TmdbShowDto>,
+    ): PekResult<List<Show>> = coroutineScope {
+        val subscribedIds = async { subscriptionRepository.getSubscribedTmdbIds().getOrDefault(emptySet()) }
+
+        val page = runCatchingData(tag) { request() }
+        if (page is PekResult.Failure) subscribedIds.cancel()
+
+        page.map { dtos ->
+            val subscribed = subscribedIds.await()
+            dtos.take(PAGE_LIMIT).map { it.toShow(isNew = isNew, isSubscribed = it.id.toString() in subscribed) }
         }
-
-        val subscribedIds = subscriptionRepository.getSubscribedIds().getOrDefault(emptySet())
-
-        val resolved = coroutineScope {
-            dtos.take(PAGE_LIMIT).map { dto ->
-                async {
-                    val mazeId = when (val details = getShowDetails(dto.id.toString())) {
-                        is PekResult.Failure -> details
-                        is PekResult.Success -> findTvMazeId(details.data)
-                    }
-                    mazeId.map { dto.toShow(isNew = isNew, isSubscribed = subscribedIds.contains(it)) }
-                }
-            }.awaitAll()
-        }
-
-        val shows = resolved.mapNotNull { it.getOrNull() }
-        val failure = resolved.filterIsInstance<PekResult.Failure>()
-            .firstOrNull { it.error != DataError.NotFound }
-
-        return if (shows.isEmpty() && failure != null) failure else PekResult.Success(shows)
     }
 
     private companion object {

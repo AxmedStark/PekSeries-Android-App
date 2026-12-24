@@ -38,10 +38,12 @@ class DetailViewModel @Inject constructor(
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
     private var currentTvMazeId: String? = null
+    private var currentTmdbId: String? = null
 
     fun loadEpisodes(passedId: String) {
         viewModelScope.launch {
             currentTvMazeId = null
+            currentTmdbId = null
             _uiState.value = DetailUiState(isLoading = true)
 
             // Screens can be opened with either id: a push carries the TVMaze id,
@@ -75,6 +77,7 @@ class DetailViewModel @Inject constructor(
             }
 
             currentTvMazeId = mazeId
+            currentTmdbId = tmdbId
 
             if (mazeId == null) {
                 // Details are still worth showing; only subscribing is unavailable.
@@ -99,8 +102,9 @@ class DetailViewModel @Inject constructor(
 
     fun toggleSubscription() {
         val mazeId = currentTvMazeId ?: return
+        val tmdbId = currentTmdbId ?: return
         viewModelScope.launch {
-            when (val result = subscriptionRepository.toggleSubscription(mazeId)) {
+            when (val result = subscriptionRepository.toggleSubscription(mazeId, tmdbId)) {
                 is PekResult.Success -> _uiState.update { it.copy(isSubscribed = result.data) }
                 is PekResult.Failure -> _uiState.update { it.copy(error = result.error) }
             }
