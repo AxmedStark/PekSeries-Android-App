@@ -61,7 +61,7 @@ graph TD
 | Module | Responsibility |
 |---|---|
 | `:app` | Shell only: `Application`, `MainActivity`, navigation graph. Supplies the Hilt bindings that satisfy the domain interfaces. |
-| `:core:model` | Plain data classes. No Android, no framework. |
+| `:core:model` | Plain data classes. No Android, no framework: a plain Kotlin module, like `:core:domain` and `:core:testing`. |
 | `:core:domain` | Repository **interfaces**, use cases, `PekResult`, `DataError`, validation. The contract layer. |
 | `:core:data` | Implementations of those interfaces. The only module that knows about Retrofit, Firestore and Room together. |
 | `:core:network` | Retrofit service definitions, wire DTOs and the HTTP client: cache, time limit, retry. Nothing else. |
@@ -147,7 +147,8 @@ dependencies {
 ```
 
 Available: `pekseries.android.{application, application.compose, benchmark,
-library, library.compose, feature, hilt, room, firebase}`.
+library, library.compose, feature, hilt, room, firebase}` and
+`pekseries.jvm.library` for a module of plain Kotlin.
 
 > **AGP 9 note.** `CommonExtension` lost both its generics and its
 > `defaultConfig { }` Action overloads. The widely-copied Now-in-Android

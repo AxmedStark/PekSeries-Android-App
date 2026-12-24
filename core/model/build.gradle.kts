@@ -1,9 +1,5 @@
 plugins {
-    alias(libs.plugins.pekseries.android.library)
-}
-
-android {
-    namespace = "az.pekstudios.pekseries.core.model"
+    alias(libs.plugins.pekseries.jvm.library)
 }
 
 dependencies {
