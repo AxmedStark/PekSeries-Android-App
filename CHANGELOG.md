@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.12] - 2026-12-24
+### Changed
+- **PR Checks Without Secrets:** the build, tests, lint and R8 check on pull requests now use a placeholder Firebase config and no TMDB key. Pull requests from Dependabot and forks can pass, and the real values are only used for releases.
+
 ## [1.11.11] - 2026-12-24
 ### Changed
 - **Push Job Tests In CI:** the tests for the episode push job ran only by hand. They now run on every pull request, on the same Node version as the deployed function.

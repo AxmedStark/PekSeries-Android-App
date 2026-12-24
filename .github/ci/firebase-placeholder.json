@@ -1,0 +1,34 @@
+{
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "placeholder",
+    "storage_bucket": "placeholder.invalid"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": {
+          "package_name": "az.pekstudios.pekseries"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "placeholder.invalid",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "placeholder"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
