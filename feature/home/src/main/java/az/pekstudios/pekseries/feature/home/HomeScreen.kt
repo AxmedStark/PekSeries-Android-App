@@ -76,15 +76,15 @@ fun HomeScreen(
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
                 Text("Filters", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(16.dp))
-                DropdownFilter("Genre", selectedGenre, genresList, genreExpanded, { genreExpanded = it }) {
+                DropdownFilter(selectedGenre, genresList, genreExpanded, { genreExpanded = it }) {
                     selectedGenre = it; selectedMainFilter = ""; viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                DropdownFilter("Type", selectedType, typesList, typeExpanded, { typeExpanded = it }) {
+                DropdownFilter(selectedType, typesList, typeExpanded, { typeExpanded = it }) {
                     selectedType = it; selectedMainFilter = ""; viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                DropdownFilter("Year", selectedYear, yearsList, yearExpanded, { yearExpanded = it }) {
+                DropdownFilter(selectedYear, yearsList, yearExpanded, { yearExpanded = it }) {
                     selectedYear = it; selectedMainFilter = ""; viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(24.dp))
@@ -164,7 +164,6 @@ fun HomeScreen(
 
 @Composable
 fun DropdownFilter(
-    placeholder: String,
     selected: String,
     options: List<String>,
     expanded: Boolean,

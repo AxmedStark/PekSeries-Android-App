@@ -1,0 +1,24 @@
+# Only what differs from detekt's default rules.
+
+style:
+  # Formatting belongs to the formatter, not to detekt.
+  WildcardImport:
+    active: false
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  # Mostly colors, sizes and HTTP codes that read fine where they are.
+  MagicNumber:
+    active: false
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  # Gson reads the API's snake_case names straight from these properties.
+  ConstructorParameterNaming:
+    excludes: ['**/core/network/**']
+
+complexity:
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
