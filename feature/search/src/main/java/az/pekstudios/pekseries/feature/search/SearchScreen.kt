@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
@@ -39,8 +40,8 @@ import coil.compose.AsyncImage
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(searchViewModel: SearchViewModel = hiltViewModel(), onNavigateToDetail: (String) -> Unit = {}) {
-    val query by searchViewModel.searchQuery.collectAsState()
-    val uiState by searchViewModel.uiState.collectAsState()
+    val query by searchViewModel.searchQuery.collectAsStateWithLifecycle()
+    val uiState by searchViewModel.uiState.collectAsStateWithLifecycle()
 
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current

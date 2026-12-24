@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
@@ -40,38 +41,20 @@ fun HomeScreen(
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val profile by viewModel.profile.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
     val userName = profile.displayName.split(" ").firstOrNull().orEmpty().ifBlank { "User" }
     val photoUrl = profile.photoUrl
 
-    val mainFilters = HomeCategory.entries.map { it.label }
-    var selectedMainFilter by remember { mutableStateOf(mainFilters.first()) }
+    var selectedMainFilter by remember { mutableStateOf(MAIN_FILTERS.first()) }
 
     // Состояния фильтров
-    val genresList = listOf(
-        "Genre",
-        "Action & Adventure",
-        "Animation",
-        "Comedy",
-        "Crime",
-        "Documentary",
-        "Drama",
-        "Family",
-        "Sci-Fi & Fantasy",
-        "Mystery",
-        "Reality",
-        "Talk",
-        "Western",
-    )
     var genreExpanded by remember { mutableStateOf(false) }
     var selectedGenre by remember { mutableStateOf("Genre") }
 
-    val typesList = listOf("Type", "Scripted", "Miniseries", "Documentary", "Reality", "Talk Show", "News")
     var typeExpanded by remember { mutableStateOf(false) }
     var selectedType by remember { mutableStateOf("Type") }
 
-    val yearsList = listOf("Year") + (2026 downTo 1990).map { it.toString() }
     var yearExpanded by remember { mutableStateOf(false) }
     var selectedYear by remember { mutableStateOf("Year") }
 
@@ -81,7 +64,7 @@ fun HomeScreen(
     val coroutineScope = rememberCoroutineScope()
     val isAnyFilterApplied = selectedGenre != "Genre" || selectedType != "Type" || selectedYear != "Year"
     val shown = uiState as? HomeUiState.Success
-    val isOnline by viewModel.isOnline.collectAsState()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
 
     // Ends the "time to full display" that :benchmark and Play Console measure.
     ReportDrawnWhen { uiState !is HomeUiState.Loading }
@@ -96,19 +79,19 @@ fun HomeScreen(
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
                 Text("Filters", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(16.dp))
-                DropdownFilter(selectedGenre, genresList, genreExpanded, { genreExpanded = it }) {
+                DropdownFilter(selectedGenre, GENRES, genreExpanded, { genreExpanded = it }) {
                     selectedGenre = it
                     selectedMainFilter = ""
                     viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                DropdownFilter(selectedType, typesList, typeExpanded, { typeExpanded = it }) {
+                DropdownFilter(selectedType, TYPES, typeExpanded, { typeExpanded = it }) {
                     selectedType = it
                     selectedMainFilter = ""
                     viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                DropdownFilter(selectedYear, yearsList, yearExpanded, { yearExpanded = it }) {
+                DropdownFilter(selectedYear, YEARS, yearExpanded, { yearExpanded = it }) {
                     selectedYear = it
                     selectedMainFilter = ""
                     viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
@@ -168,7 +151,7 @@ fun HomeScreen(
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(mainFilters) { filter ->
+                    items(MAIN_FILTERS) { filter ->
                         FilterChip(
                             selected = selectedMainFilter == filter,
                             onClick = {
@@ -256,6 +239,26 @@ fun DropdownFilter(
         }
     }
 }
+
+// Fixed lists, kept outside so that redrawing Home does not build them again.
+private val MAIN_FILTERS = HomeCategory.entries.map { it.label }
+private val GENRES = listOf(
+    "Genre",
+    "Action & Adventure",
+    "Animation",
+    "Comedy",
+    "Crime",
+    "Documentary",
+    "Drama",
+    "Family",
+    "Sci-Fi & Fantasy",
+    "Mystery",
+    "Reality",
+    "Talk",
+    "Western",
+)
+private val TYPES = listOf("Type", "Scripted", "Miniseries", "Documentary", "Reality", "Talk Show", "News")
+private val YEARS = listOf("Year") + (2026 downTo 1990).map { it.toString() }
 
 private const val DROPDOWN_MAX_VISIBLE_ITEMS = 5
 private val DROPDOWN_ITEM_HEIGHT = 48.dp

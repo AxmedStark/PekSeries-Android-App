@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -34,8 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun PekSeriesApp(pendingShowId: StateFlow<String?>, onShowIdHandled: () -> Unit) {
     val loginViewModel: LoginViewModel = hiltViewModel()
-    val isLoggedIn by loginViewModel.isUserLoggedIn.collectAsState()
-    val showId by pendingShowId.collectAsState()
+    val isLoggedIn by loginViewModel.isUserLoggedIn.collectAsStateWithLifecycle()
+    val showId by pendingShowId.collectAsStateWithLifecycle()
 
     if (isLoggedIn) {
         val navController = rememberNavController()

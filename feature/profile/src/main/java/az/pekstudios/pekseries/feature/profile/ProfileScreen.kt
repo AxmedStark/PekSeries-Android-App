@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.ui.component.toUserMessage
 import az.pekstudios.pekseries.core.ui.theme.*
 import coil.compose.AsyncImage
@@ -39,8 +40,8 @@ import coil.compose.AsyncImage
 @Composable
 fun ProfileScreen(onLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsState()
-    val profile by viewModel.profile.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Photo picker needs no storage permission and returns a persistable URI.
