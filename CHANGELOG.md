@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.11] - 2026-12-24
+### Changed
+- **Push Job Tests In CI:** the tests for the episode push job ran only by hand. They now run on every pull request, on the same Node version as the deployed function.
+
 ## [1.11.10] - 2026-12-24
 ### Security
 - **Firestore Rules In The Repo:** the rules lived only in the Firebase console. They are now in `firestore.rules`, so changes get reviewed. The rules themselves are the same: a signed-in user can read and write only their own data.
