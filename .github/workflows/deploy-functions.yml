@@ -1,0 +1,83 @@
+name: Deploy push job
+
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Never stop a deploy halfway.
+  group: deploy-functions
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Test and check the approval rule
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Check the approval rule
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/check-approval.sh firebase
+
+      # Same major version as "engines" in functions/package.json.
+      - name: Set up Node 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Test the push job
+        working-directory: functions
+        run: |
+          npm ci
+          npm test
+
+  # Waits here until a reviewer of the environment approves it on the run page.
+  deploy:
+    name: Deploy to Firebase
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: firebase
+    permissions:
+      contents: read
+      # Lets the job prove to Google Cloud which repo and environment it runs in.
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+
+      # Installed before the sign-in, so install scripts never see credentials.
+      - name: Install dependencies and the Firebase CLI
+        run: |
+          npm ci --prefix functions
+          npm install --global firebase-tools@16.0.1
+
+      - name: Sign in to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Deploy
+        env:
+          PROJECT_ID: ${{ steps.auth.outputs.project_id }}
+        run: firebase deploy --only functions --project "$PROJECT_ID" --non-interactive
