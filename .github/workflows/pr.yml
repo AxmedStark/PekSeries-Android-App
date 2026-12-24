@@ -20,6 +20,38 @@ env:
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
 
 jobs:
+  functions:
+    name: Push job tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: functions
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # Same major version as "engines" in functions/package.json.
+      - name: Set up Node 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      # The tests only cover episodes.js. This catches a broken import in the
+      # entry point, which would otherwise fail during the deploy.
+      - name: Load the entry point
+        run: node -e "require('./index.js')"
+
   build:
     name: Build, test and lint
     runs-on: ubuntu-latest
