@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.detekt)
+    alias(libs.plugins.spotless)
 }
 
 // One task for the whole repo instead of the plugin in every module: detekt 1.x
@@ -25,4 +26,18 @@ detekt {
         },
     )
     basePath = rootDir.absolutePath
+}
+
+// The rules are in .editorconfig, so Android Studio follows them too.
+spotless {
+    kotlin {
+        target("**/src/**/*.kt")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("**/*.gradle.kts")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
 }

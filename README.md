@@ -96,6 +96,7 @@ Also gitignored: `google-services.json`, `firebase-key.json`, `*.jks`.
 ./gradlew test                      # all unit tests
 ./gradlew lintDevDebug              # lint
 ./gradlew detekt                    # Kotlin code checks, rules in config/detekt
+./gradlew spotlessApply             # format the code, rules in .editorconfig
 ./gradlew assembleProdRelease       # minified release build
 ./gradlew bundleProdRelease         # AAB for Play Store
 ```

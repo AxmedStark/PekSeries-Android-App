@@ -5,6 +5,13 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.18] - 2026-12-24
+### Added
+- **Code Format:** Spotless formats the Kotlin code with ktlint, and CI fails when a file is not formatted. Run `./gradlew spotlessApply` to fix it.
+
+### Changed
+- **Reformatted Code:** All Kotlin files follow the new format. The app works the same.
+
 ## [1.11.17] - 2026-12-24
 ### Changed
 - **Compose And Navigation:** Compose is updated to 2026.09 and navigation to 2.10. Newer Compose versions need Android 37.1, so they wait.
