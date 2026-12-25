@@ -26,7 +26,6 @@ class AuthRepositoryImpl @Inject constructor(private val auth: FirebaseAuth) : A
 
     override suspend fun signInWithGoogle(idToken: String): PekResult<Unit> = runCatchingData("signInWithGoogle") {
         auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        Unit
     }
 
     override suspend fun signOut() {

@@ -82,7 +82,7 @@ fun DetailScreen(showId: ShowId, onBackClick: () -> Unit, viewModel: DetailViewM
 
                         if (showDetails != null) {
                             Text(
-                                text = showDetails!!.title,
+                                text = showDetails.title,
                                 color = Color.White,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
@@ -103,8 +103,8 @@ fun DetailScreen(showId: ShowId, onBackClick: () -> Unit, viewModel: DetailViewM
                                 showDetails.overview?.replace(Regex("<.*?>"), "") ?: "No description available."
                             }
                             val rating =
-                                showDetails!!.rating?.let { String.format(Locale.US, "%.1f", it) + " ⭐" } ?: "No rating"
-                            val genres = showDetails!!.genres.joinToString(", ")
+                                showDetails.rating?.let { String.format(Locale.US, "%.1f", it) + " ⭐" } ?: "No rating"
+                            val genres = showDetails.genres.joinToString(", ")
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -144,7 +144,7 @@ fun DetailScreen(showId: ShowId, onBackClick: () -> Unit, viewModel: DetailViewM
                                 )
 
                                 AsyncImage(
-                                    model = showDetails!!.posterUrl,
+                                    model = showDetails.posterUrl,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .width(110.dp)
@@ -254,7 +254,7 @@ fun DetailScreen(showId: ShowId, onBackClick: () -> Unit, viewModel: DetailViewM
                     .background(Color.Black),
             ) {
                 AsyncImage(
-                    model = showDetails!!.posterUrl,
+                    model = showDetails.posterUrl,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,

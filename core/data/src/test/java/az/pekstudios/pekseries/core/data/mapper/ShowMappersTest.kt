@@ -42,10 +42,8 @@ class ShowMappersTest {
             id = 99,
             name = "Severance",
             poster_path = "/poster.jpg",
-            backdrop_path = null,
             first_air_date = "2022-02-18",
             vote_average = 8.7,
-            genre_ids = listOf(18),
         )
 
         val show = dto.toShow(isNew = true, isSubscribed = true)
@@ -65,10 +63,8 @@ class ShowMappersTest {
             id = 1,
             name = "Unknown",
             poster_path = null,
-            backdrop_path = null,
             first_air_date = null,
             vote_average = null,
-            genre_ids = null,
         )
 
         val show = dto.toShow(isNew = false, isSubscribed = false)
@@ -85,10 +81,8 @@ class ShowMappersTest {
             name = "Dark",
             overview = "Time travel.",
             poster_path = "/dark.jpg",
-            backdrop_path = null,
             vote_average = 8.8,
             genres = listOf(TmdbGenreDto(18, "Drama"), TmdbGenreDto(9648, "Mystery")),
-            videos = null,
             external_ids = TmdbExternalIdsDto(imdb_id = "tt5753856", tvdb_id = 70523),
         )
 

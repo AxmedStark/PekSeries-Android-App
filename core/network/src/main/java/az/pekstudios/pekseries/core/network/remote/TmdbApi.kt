@@ -50,16 +50,8 @@ interface TmdbApi {
         @Query("api_key") apiKey: String,
         @Header("Cache-Control") cacheRule: String? = null,
         @Query("language") language: String = "en-US",
-        @Query("append_to_response") append: String = "videos,external_ids",
+        @Query("append_to_response") append: String = "external_ids",
     ): TmdbShowDetailDto
-
-    @GET("tv/{series_id}/season/{season_number}")
-    suspend fun getSeasonEpisodes(
-        @Path("series_id") showId: String,
-        @Path("season_number") seasonNumber: Int,
-        @Query("api_key") apiKey: String,
-        @Query("language") language: String = "en-US",
-    ): TmdbSeasonDto
 
     @GET("find/{external_id}")
     suspend fun findByExternalId(
@@ -76,10 +68,8 @@ data class TmdbShowDto(
     val id: Int,
     val name: String,
     val poster_path: String?,
-    val backdrop_path: String?,
     val first_air_date: String?,
     val vote_average: Double?,
-    val genre_ids: List<Int>?,
 ) {
     fun getFullPosterUrl(): String = if (poster_path != null) "https://image.tmdb.org/t/p/w500$poster_path" else ""
 }
@@ -89,10 +79,8 @@ data class TmdbShowDetailDto(
     val name: String,
     val overview: String?,
     val poster_path: String?,
-    val backdrop_path: String?,
     val vote_average: Double?,
     val genres: List<TmdbGenreDto>?,
-    val videos: TmdbVideosResponse?,
     val external_ids: TmdbExternalIdsDto?,
 ) {
     fun getFullPosterUrl() = if (poster_path != null) "https://image.tmdb.org/t/p/w500$poster_path" else ""
@@ -100,20 +88,6 @@ data class TmdbShowDetailDto(
 
 data class TmdbGenreDto(val id: Int, val name: String)
 
-data class TmdbVideosResponse(val results: List<TmdbVideoDto>)
-
 data class TmdbFindResponse(val tv_results: List<TmdbShowDto>)
 
-data class TmdbVideoDto(val key: String, val site: String, val type: String)
-
 data class TmdbExternalIdsDto(val imdb_id: String?, val tvdb_id: Int?)
-
-data class TmdbSeasonDto(val episodes: List<TmdbEpisodeDetailDto>)
-
-data class TmdbEpisodeDetailDto(
-    val id: Int,
-    val name: String,
-    val episode_number: Int,
-    val season_number: Int,
-    val air_date: String?,
-)

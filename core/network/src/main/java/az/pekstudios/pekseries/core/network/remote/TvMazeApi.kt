@@ -19,12 +19,6 @@ interface TvMazeApi {
         @Header("Cache-Control") cacheRule: String? = null,
     ): TvMazeShowDto
 
-    @GET("schedule")
-    suspend fun getSchedule(
-        @Query("country") country: String = "US",
-        @Query("date") date: String,
-    ): List<TvMazeEpisodeDto>
-
     @GET("shows/{id}/episodes")
     suspend fun getShowEpisodes(
         @Path("id") showId: String,
@@ -44,40 +38,25 @@ interface TvMazeApi {
     ): TvMazeShowDto
 }
 
-data class SearchResponseItem(val score: Double? = null, val show: TvMazeShowDto)
+data class SearchResponseItem(val show: TvMazeShowDto)
 
 data class TvMazeShowDto(
     val id: Int,
     val name: String,
     val image: TvMazeImageDto?,
-    val summary: String? = null,
     val genres: List<String>? = null,
     val rating: TvMazeRatingDto? = null,
     val premiered: String? = null,
-    val weight: Int? = 0,
     val type: String? = null,
     val externals: TvMazeExternalsDto? = null,
 )
 
 data class TvMazeRatingDto(val average: Double?)
 
-data class TvMazeImageDto(val medium: String?, val original: String?)
+data class TvMazeImageDto(val medium: String?)
 
-data class TvMazeExternalsDto(val imdb: String?, val thetvdb: Int?)
+data class TvMazeExternalsDto(val imdb: String?)
 
-data class TvMazeEpisodeDto(
-    val id: Int,
-    val name: String,
-    val season: Int,
-    val number: Int,
-    val airdate: String?,
-    val airtime: String?,
-    val airstamp: String?,
-    val runtime: Int? = null,
-    val show: TvMazeShowDto,
-)
-
-/** An episode in the list of one show. Unlike [TvMazeEpisodeDto] it does not repeat the show. */
 data class TvMazeShowEpisodeDto(
     val id: Int,
     val name: String,
