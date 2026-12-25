@@ -3,6 +3,7 @@ package az.pekstudios.pekseries.feature.profile
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.usecase.GetWatchStatsUseCase
+import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
@@ -24,7 +25,8 @@ class ProfileViewModelTest {
     private val subscriptions = FakeSubscriptionRepository()
     private val shows = FakeShowRepository()
 
-    private fun viewModel() = ProfileViewModel(profileRepository, GetWatchStatsUseCase(subscriptions, shows))
+    private fun viewModel() =
+        ProfileViewModel(profileRepository, subscriptions, GetWatchStatsUseCase(subscriptions, shows))
 
     @Test
     fun `loads watch stats on construction`() = runTest {
@@ -76,6 +78,34 @@ class ProfileViewModelTest {
         assertThat(state.stats.seriesCount).isEqualTo(1)
         assertThat(state.stats.totalHours).isEqualTo(1)
     }
+
+    @Test
+    fun `the numbers follow a show that is added on its details screen`() = runTest {
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf(TvMazeId("1")))
+        val vm = viewModel()
+
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf(TvMazeId("1"), TvMazeId("2")))
+        changeSubscription()
+
+        assertThat(vm.uiState.value.stats.seriesCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `a slow earlier load does not replace the newer numbers`() = runTest {
+        val slowServer = CompletableDeferred<Unit>()
+        subscriptions.beforeSubscribedIds = { slowServer.await() }
+        val vm = viewModel()
+
+        subscriptions.beforeSubscribedIds = {}
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf(TvMazeId("1"), TvMazeId("2")))
+        changeSubscription()
+        subscriptions.subscribedIdsResult = PekResult.Success(setOf(TvMazeId("1")))
+        slowServer.complete(Unit)
+
+        assertThat(vm.uiState.value.stats.seriesCount).isEqualTo(2)
+    }
+
+    private suspend fun changeSubscription() = subscriptions.toggleSubscription(TvMazeId("2"), TmdbId("2"))
 
     private fun givenSavedStats() {
         subscriptions.savedIdsResult = PekResult.Success(setOf(TvMazeId("1")))

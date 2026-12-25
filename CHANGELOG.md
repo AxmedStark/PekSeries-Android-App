@@ -5,6 +5,11 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.52] - 2026-12-25
+### Fixed
+- **Home after a Change:** The mark on a card appears or disappears by itself when the show is added or removed on its details screen. Before, Home had to be pulled down first.
+- **Statistics after a Change:** The numbers on Profile follow such a change too. Before, they stayed old until the app was restarted.
+
 ## [1.11.51] - 2026-12-25
 ### Fixed
 - **Watchlist after a Change:** A show added or removed on its details screen appears in the Watchlist or disappears from it by itself. Before, the Watchlist had to be pulled down first.

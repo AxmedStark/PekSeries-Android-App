@@ -8,6 +8,7 @@ import az.pekstudios.pekseries.core.domain.getOrDefault
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.NetworkMonitor
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
+import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.UserProfile
@@ -37,6 +38,7 @@ sealed interface HomeUiState {
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val showRepository: ShowRepository,
+    private val subscriptionRepository: SubscriptionRepository,
     userProfileRepository: UserProfileRepository,
     networkMonitor: NetworkMonitor,
 ) : ViewModel() {
@@ -73,6 +75,7 @@ class HomeViewModel @Inject constructor(
     init {
         loadEpisodes()
         updateWhenBackOnline()
+        updateWhenSubscriptionsChange()
     }
 
     fun loadEpisodes(category: HomeCategory = HomeCategory.AiringToday) {
@@ -109,6 +112,13 @@ class HomeViewModel @Inject constructor(
                 if (online && wasOffline && !isUpToDate) load(keep = shownShows(), request = lastRequest)
                 wasOffline = !online
             }
+        }
+    }
+
+    /** A show is added on its details screen, while its card waits here without the mark. */
+    private fun updateWhenSubscriptionsChange() {
+        viewModelScope.launch {
+            subscriptionRepository.changes.collect { load(keep = shownShows(), request = lastRequest) }
         }
     }
 

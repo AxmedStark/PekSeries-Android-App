@@ -3,8 +3,11 @@ package az.pekstudios.pekseries.feature.home
 import app.cash.turbine.test
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
+import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
@@ -22,10 +25,11 @@ class HomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeShowRepository()
+    private val subscriptions = FakeSubscriptionRepository()
     private val profileRepository = FakeUserProfileRepository()
     private val network = FakeNetworkMonitor()
 
-    private fun viewModel() = HomeViewModel(repository, profileRepository, network)
+    private fun viewModel() = HomeViewModel(repository, subscriptions, profileRepository, network)
 
     @Test
     fun `loads airing today on construction`() = runTest {
@@ -255,6 +259,48 @@ class HomeViewModelTest {
 
         assertThat(vm.uiState.value).isEqualTo(HomeUiState.Success(saved))
     }
+
+    @Test
+    fun `the mark follows a show that is added on its details screen`() = runTest {
+        repository.airingTodayResult = PekResult.Success(listOf(TestData.show()))
+        val vm = viewModel()
+
+        repository.airingTodayResult = PekResult.Success(listOf(TestData.show(isSubscribed = true)))
+        changeSubscription()
+
+        assertThat((vm.uiState.value as HomeUiState.Success).shows.single().isSubscribed).isTrue()
+    }
+
+    @Test
+    fun `a change loads the chosen category again, not the first one`() = runTest {
+        repository.trendingResult = PekResult.Success(listOf(TestData.show(title = "Trending")))
+        val vm = viewModel()
+        vm.loadEpisodes(HomeCategory.Popular)
+
+        val marked = listOf(TestData.show(title = "Trending", isSubscribed = true))
+        repository.trendingResult = PekResult.Success(marked)
+        changeSubscription()
+
+        assertThat(vm.uiState.value).isEqualTo(HomeUiState.Success(marked))
+        assertThat(vm.selection.value).isEqualTo(HomeCategory.Popular)
+    }
+
+    /** Coming back from a show must not find loading cards, or the list scrolled to the top. */
+    @Test
+    fun `the shows stay on screen while a change is loaded`() = runTest {
+        repository.airingTodayResult = PekResult.Success(saved)
+        val vm = viewModel()
+        val server = slowServer()
+        repository.airingTodayResult = PekResult.Success(fresh)
+
+        changeSubscription()
+        assertThat(vm.uiState.value).isEqualTo(HomeUiState.Success(saved))
+
+        server.complete(Unit)
+        assertThat(vm.uiState.value).isEqualTo(HomeUiState.Success(fresh))
+    }
+
+    private suspend fun changeSubscription() = subscriptions.toggleSubscription(TvMazeId("1"), TmdbId("1"))
 
     private val saved = listOf(TestData.show(title = "Saved"))
     private val fresh = listOf(TestData.show(title = "Fresh"))
