@@ -35,7 +35,7 @@ class ShowCardTest {
     @Test
     fun `a missing text takes no place`() {
         compose.setContent {
-            ShowCard("Severance", null, null, null, isSubscribed = false, onClick = {})
+            ShowCard("Severance", line = null, note = "", posterUrl = null, isSubscribed = false, onClick = {})
         }
 
         card.assertTextEquals("Severance")

@@ -86,6 +86,18 @@ class WatchlistViewModelTest {
         assertThat(vm.uiState.value.isRefreshing).isFalse()
     }
 
+    /** Without this the screen said "No subscriptions yet" until the answer came. */
+    @Test
+    fun `retry without any lists shows that they are loading`() = runTest {
+        givenServer(PekResult.Failure(DataError.Network))
+        val vm = viewModel()
+
+        repository.beforeSubscribedShows = { awaitCancellation() }
+        vm.retry()
+
+        assertThat(vm.uiState.value.isInitialLoading).isTrue()
+    }
+
     @Test
     fun `isEmpty reflects both lists`() = runTest {
         repository.upcomingResult = PekResult.Success(emptyList())

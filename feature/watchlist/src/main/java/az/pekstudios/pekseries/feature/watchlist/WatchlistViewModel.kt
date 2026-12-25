@@ -68,7 +68,7 @@ class WatchlistViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update {
-                it.copy(isRefreshing = isRefresh, isInitialLoading = !isRefresh && it.isEmpty, error = null)
+                it.copy(isRefreshing = isRefresh, isInitialLoading = !hasLists, error = null)
             }
             val savedLists = launch { if (!hasLists) showSaved() }
 
@@ -93,7 +93,7 @@ class WatchlistViewModel @Inject constructor(
         }
     }
 
-    fun retry() = loadData(isRefresh = true)
+    fun retry() = loadData()
 
     /** Nothing is loaded if the lists are up to date, so a weak signal does not cost requests. */
     private fun updateWhenBackOnline() {
