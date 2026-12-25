@@ -20,5 +20,8 @@ naming:
     excludes: ['**/core/network/**']
 
 complexity:
+  # A Composable's parameters are what it draws.
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
   CyclomaticComplexMethod:
     ignoreSimpleWhenEntries: true
