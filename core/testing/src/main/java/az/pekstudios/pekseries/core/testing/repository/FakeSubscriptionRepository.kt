@@ -7,8 +7,12 @@ import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeId
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 class FakeSubscriptionRepository : SubscriptionRepository {
+
+    /** Emits after a toggle that succeeded, like the real one. */
+    override val changes = MutableSharedFlow<Unit>()
 
     /** Answer [LoadFrom.Saved] requests. By default nothing is saved. */
     var savedShowsResult: PekResult<List<Show>> = PekResult.Failure(DataError.Server)
@@ -79,6 +83,7 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         lastToggle = tvMazeId to tmdbId
         toggleCount++
         beforeToggle()
+        if (toggleResult is PekResult.Success) changes.emit(Unit)
         return toggleResult
     }
 
