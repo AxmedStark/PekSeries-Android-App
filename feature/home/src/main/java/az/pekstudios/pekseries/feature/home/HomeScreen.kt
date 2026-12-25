@@ -57,9 +57,8 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
-    // Without a category the filters decide what is in the list.
-    var category by remember { mutableStateOf<HomeCategory?>(HomeCategory.AiringToday) }
-    var filters by remember { mutableStateOf(HomeFilters()) }
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val filters = selection as? HomeFilters ?: HomeFilters()
     var isFilterSheetOpen by remember { mutableStateOf(false) }
     val shown = uiState as? HomeUiState.Success
 
@@ -69,11 +68,7 @@ fun HomeScreen(
     if (isFilterSheetOpen) {
         FilterSheet(
             filters = filters,
-            onFiltersChange = {
-                filters = it
-                category = null
-                viewModel.applyFilters(it)
-            },
+            onFiltersChange = viewModel::applyFilters,
             onDismiss = { isFilterSheetOpen = false },
         )
     }
@@ -95,13 +90,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
             item {
-                Categories(
-                    selected = category,
-                    onSelect = {
-                        category = it
-                        viewModel.loadEpisodes(it)
-                    },
-                )
+                Categories(selected = selection as? HomeCategory, onSelect = viewModel::loadEpisodes)
                 Spacer(modifier = Modifier.height(16.dp))
             }
             item {

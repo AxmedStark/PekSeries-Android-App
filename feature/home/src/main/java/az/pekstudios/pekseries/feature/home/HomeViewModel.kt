@@ -58,6 +58,10 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    /** Kept here with the list, because the screen forgets it when a show is opened. */
+    private val _selection = MutableStateFlow<HomeSelection>(HomeCategory.AiringToday)
+    val selection: StateFlow<HomeSelection> = _selection.asStateFlow()
+
     private var loadJob: Job? = null
 
     /** What the screen is showing, kept so [retry] can repeat it. */
@@ -72,6 +76,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun loadEpisodes(category: HomeCategory = HomeCategory.AiringToday) {
+        _selection.value = category
         load { from ->
             when (category) {
                 HomeCategory.Popular -> showRepository.getTrending(from)
@@ -82,6 +87,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun applyFilters(filters: HomeFilters) {
+        _selection.value = filters
         load { from ->
             showRepository.discover(
                 genreId = filters.genre?.id,
