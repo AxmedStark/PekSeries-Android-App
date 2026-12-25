@@ -1,18 +1,26 @@
 package az.pekstudios.pekseries.core.model
 
+/** @property premiereDate day, month and year. */
 data class Show(
     val id: ShowId,
     val title: String,
-    val episode: String? = null,
-    val time: String? = null,
-    val dateDisplay: String? = null,
+    val premiereDate: String? = null,
+    val rating: Double? = null,
+    val nextEpisode: NextEpisode? = null,
     val imageUrl: String? = null,
     val isNew: Boolean = false,
     val isSubscribed: Boolean = false,
-    val airTimeMs: Long = 0L,
-) {
-    fun getPosterUrl(): String = imageUrl ?: ""
-}
+)
+
+/** The next episode of a show, with the day and time it airs in the time zone of the phone. */
+data class NextEpisode(
+    val season: Int,
+    val number: Int,
+    val name: String,
+    val date: String,
+    val time: String,
+    val airTimeMs: Long,
+)
 
 data class Episode(
     val id: String,

@@ -47,11 +47,11 @@ fun SearchScreen(searchViewModel: SearchViewModel = hiltViewModel(), onNavigateT
         SearchField(query, onQueryChange = searchViewModel::onQueryChange, modifier = Modifier.padding(16.dp))
 
         when (val state = uiState) {
-            SearchUiState.Idle -> PekEmptyView("Type at least 3 characters to search.")
+            SearchUiState.Idle -> PekEmptyView(stringResource(R.string.search_start))
 
             SearchUiState.Loading -> PekLoadingView()
 
-            is SearchUiState.Empty -> PekEmptyView("No shows match \"${state.query}\".")
+            is SearchUiState.Empty -> PekEmptyView(stringResource(R.string.search_empty, state.query))
 
             is SearchUiState.Error -> PekErrorView(error = state.error, onRetry = searchViewModel::retry)
 
@@ -61,14 +61,7 @@ fun SearchScreen(searchViewModel: SearchViewModel = hiltViewModel(), onNavigateT
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(state.shows) { show ->
-                    ShowCard(
-                        title = show.title,
-                        line = show.episode,
-                        note = show.time,
-                        posterUrl = show.getPosterUrl(),
-                        isSubscribed = show.isSubscribed,
-                        onClick = { onNavigateToDetail(show.id) },
-                    )
+                    ShowCard(show, onClick = { onNavigateToDetail(show.id) })
                 }
             }
         }
@@ -87,7 +80,7 @@ internal fun SearchField(query: String, onQueryChange: (String) -> Unit, modifie
             .fillMaxWidth()
             .focusRequester(focusRequester),
         shape = RoundedCornerShape(24.dp),
-        placeholder = { Text("Find a show...") },
+        placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {

@@ -2,13 +2,16 @@ package az.pekstudios.pekseries.core.data.mapper
 
 import az.pekstudios.pekseries.core.model.Episode
 import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.network.remote.TmdbExternalIdsDto
 import az.pekstudios.pekseries.core.network.remote.TmdbGenreDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDetailDto
 import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
+import az.pekstudios.pekseries.core.network.remote.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeShowEpisodeDto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.time.Instant
 
 class ShowMappersTest {
 
@@ -29,14 +32,6 @@ class ShowMappersTest {
     }
 
     @Test
-    fun `ratings are formatted to one decimal with a US locale`() {
-        // Hardcoded Locale.US matters: a comma decimal separator would render
-        // "8,5" for users in most of Europe.
-        assertThat(formatRating(8.46)).isEqualTo("Rating: ★ 8.5")
-        assertThat(formatRating(null)).isEmpty()
-    }
-
-    @Test
     fun `a TMDB show maps onto the domain model`() {
         val dto = TmdbShowDto(
             id = 99,
@@ -50,28 +45,46 @@ class ShowMappersTest {
 
         assertThat(show.id).isEqualTo(TmdbId("99"))
         assertThat(show.title).isEqualTo("Severance")
-        assertThat(show.episode).isEqualTo("Premiere: 18-02-2022")
-        assertThat(show.time).isEqualTo("Rating: ★ 8.7")
+        assertThat(show.premiereDate).isEqualTo("18-02-2022")
+        assertThat(show.rating).isEqualTo(8.7)
         assertThat(show.imageUrl).endsWith("/poster.jpg")
         assertThat(show.isNew).isTrue()
         assertThat(show.isSubscribed).isTrue()
     }
 
     @Test
-    fun `a TMDB show with no air date falls back to a label instead of showing null`() {
-        val dto = TmdbShowDto(
-            id = 1,
-            name = "Unknown",
-            poster_path = null,
-            first_air_date = null,
-            vote_average = null,
-        )
+    fun `a TMDB show without a date has no premiere date`() {
+        listOf(null, "").forEach { noDate ->
+            val dto = TmdbShowDto(
+                id = 1,
+                name = "Unknown",
+                poster_path = null,
+                first_air_date = noDate,
+                vote_average = null,
+            )
 
-        val show = dto.toShow(isNew = false, isSubscribed = false)
+            val show = dto.toShow(isNew = false, isSubscribed = false)
 
-        assertThat(show.episode).isEqualTo("TMDB")
-        assertThat(show.time).isEmpty()
-        assertThat(show.imageUrl).isEmpty()
+            assertThat(show.premiereDate).isNull()
+            assertThat(show.rating).isNull()
+            assertThat(show.imageUrl).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a followed show carries its next episode`() {
+        val airs = Instant.parse("2027-01-05T20:00:00Z")
+
+        val show = TvMazeShowDto(id = 44933, name = "Severance", image = null)
+            .toUpcomingShow(season = 3, number = 1, episodeName = "Hello", airstamp = airs)
+
+        assertThat(show.id).isEqualTo(TvMazeId("44933"))
+        assertThat(show.isSubscribed).isTrue()
+        with(checkNotNull(show.nextEpisode)) {
+            assertThat(listOf(season, number)).containsExactly(3, 1).inOrder()
+            assertThat(name).isEqualTo("Hello")
+            assertThat(airTimeMs).isEqualTo(airs.toEpochMilli())
+        }
     }
 
     @Test

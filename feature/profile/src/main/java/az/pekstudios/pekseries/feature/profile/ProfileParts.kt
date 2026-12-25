@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,7 @@ internal fun ProfileHeader(
             UserPhoto(
                 url = profile.photoUrl,
                 size = 100.dp,
-                contentDescription = "Change photo",
+                contentDescription = stringResource(R.string.profile_change_photo),
                 onClick = onChangePhoto,
             )
             CameraBadge(modifier = Modifier.align(Alignment.BottomEnd))
@@ -56,7 +57,7 @@ internal fun ProfileHeader(
         if (profile.hasCustomPhoto) {
             TextButton(onClick = onResetPhoto) {
                 Text(
-                    text = "Reset photo",
+                    text = stringResource(R.string.profile_reset_photo),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -106,7 +107,7 @@ private fun NameRow(name: String, onEdit: () -> Unit, modifier: Modifier = Modif
         IconButton(onClick = onEdit) {
             Icon(
                 Icons.Filled.Edit,
-                contentDescription = "Edit name",
+                contentDescription = stringResource(R.string.profile_edit_name),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )

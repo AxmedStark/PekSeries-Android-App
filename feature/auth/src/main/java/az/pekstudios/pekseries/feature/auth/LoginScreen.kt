@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,12 +46,12 @@ internal fun LoginContent(uiState: LoginUiState, onSignInClick: () -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = "PekSeries",
+                text = stringResource(R.string.login_title),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.headlineLarge,
             )
             Text(
-                text = "Sign in to follow your shows",
+                text = stringResource(R.string.login_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 8.dp, bottom = 32.dp),
             )
@@ -85,7 +86,7 @@ private fun GoogleButton(isSubmitting: Boolean, onClick: () -> Unit) {
                 strokeWidth = 2.dp,
             )
         } else {
-            Text("Sign in with Google")
+            Text(stringResource(R.string.login_google))
         }
     }
 }

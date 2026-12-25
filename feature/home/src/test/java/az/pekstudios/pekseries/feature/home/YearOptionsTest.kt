@@ -9,7 +9,7 @@ class YearOptionsTest {
     fun `years start with the current one and go back to 1990`() {
         val options = yearOptions(currentYear = 2027)
 
-        assertThat(options.take(3)).containsExactly("Year", "2027", "2026").inOrder()
-        assertThat(options.last()).isEqualTo("1990")
+        assertThat(options.take(3)).containsExactly(2027, 2026, 2025).inOrder()
+        assertThat(options.last()).isEqualTo(1990)
     }
 }

@@ -2,4 +2,19 @@
 <resources>
     <string name="back">Back</string>
     <string name="subscribed">Subscribed</string>
+    <string name="retry">Retry</string>
+    <string name="update_failed">Couldn\'t update</string>
+    <string name="no_internet">No internet</string>
+    <string name="show_premiere">Premiere: %1$s</string>
+    <string name="show_rating">Rating: ★ %1$s</string>
+    <string name="error_network">No internet connection. Check your network and try again.</string>
+    <string name="error_rate_limited">Too many requests right now. Give it a moment and retry.</string>
+    <string name="error_not_found">We couldn\'t find that show.</string>
+    <string name="error_sign_in_again">Please sign in again to continue.</string>
+    <string name="error_server">The service is having trouble. Try again shortly.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_account_not_confirmed">Google could not confirm this account. Please try again.</string>
+    <string name="error_account_disabled">This account has been disabled.</string>
+    <string name="error_too_many_attempts">Too many attempts. Try again in a few minutes.</string>
+    <string name="error_google_unavailable">Google sign-in is not available. Update Google Play services and try again.</string>
 </resources>

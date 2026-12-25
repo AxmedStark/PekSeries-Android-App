@@ -5,6 +5,13 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.49] - 2026-12-25
+### Changed
+- **Texts:** All texts of the app are in resource files instead of the code, so the app can be translated later. The wording is the same.
+
+### Fixed
+- **Shows without a Date:** A show without a premiere date no longer says "TMDB", "TV Show" or an empty "Premiere:" in the lists.
+
 ## [1.11.48] - 2026-12-25
 ### Changed
 - **Profile, Notifications and Sign-in on the Shared Parts:** They use the shared cards, buttons, colors and text sizes. Every screen of the app does now.

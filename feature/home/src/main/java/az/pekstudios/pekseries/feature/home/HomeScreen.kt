@@ -1,15 +1,34 @@
 package az.pekstudios.pekseries.feature.home
 
 import androidx.activity.compose.ReportDrawnWhen
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.ShowId
-import az.pekstudios.pekseries.core.ui.component.PekButton
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.PekLoadingView
@@ -27,8 +45,6 @@ import az.pekstudios.pekseries.core.ui.component.ShowCard
 import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.component.UserPhoto
 import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
-import kotlinx.coroutines.launch
-import java.time.Year
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,71 +56,26 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
-    val userName = profile.displayName.split(" ").firstOrNull().orEmpty().ifBlank { "User" }
-    val photoUrl = profile.photoUrl
-
-    var selectedMainFilter by remember { mutableStateOf(MAIN_FILTERS.first()) }
-
-    // Состояния фильтров
-    var genreExpanded by remember { mutableStateOf(false) }
-    var selectedGenre by remember { mutableStateOf("Genre") }
-
-    var typeExpanded by remember { mutableStateOf(false) }
-    var selectedType by remember { mutableStateOf("Type") }
-
-    var yearExpanded by remember { mutableStateOf(false) }
-    var selectedYear by remember { mutableStateOf("Year") }
-
-    // Состояния шторки
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var showBottomSheet by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
-    val isAnyFilterApplied = selectedGenre != "Genre" || selectedType != "Type" || selectedYear != "Year"
-    val shown = uiState as? HomeUiState.Success
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    // Without a category the filters decide what is in the list.
+    var category by remember { mutableStateOf<HomeCategory?>(HomeCategory.AiringToday) }
+    var filters by remember { mutableStateOf(HomeFilters()) }
+    var isFilterSheetOpen by remember { mutableStateOf(false) }
+    val shown = uiState as? HomeUiState.Success
 
     // Ends the "time to full display" that :benchmark and Play Console measure.
     ReportDrawnWhen { uiState !is HomeUiState.Loading }
 
-    if (showBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showBottomSheet = false },
-            sheetState = sheetState,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                Text(
-                    text = stringResource(R.string.home_filters),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                DropdownFilter(selectedGenre, GENRES, genreExpanded, { genreExpanded = it }) {
-                    selectedGenre = it
-                    selectedMainFilter = ""
-                    viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                DropdownFilter(selectedType, TYPES, typeExpanded, { typeExpanded = it }) {
-                    selectedType = it
-                    selectedMainFilter = ""
-                    viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                DropdownFilter(selectedYear, YEARS, yearExpanded, { yearExpanded = it }) {
-                    selectedYear = it
-                    selectedMainFilter = ""
-                    viewModel.applyFilters(selectedGenre, selectedType, selectedYear)
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-                PekButton(
-                    text = "Apply",
-                    onClick = {
-                        coroutineScope.launch { sheetState.hide() }.invokeOnCompletion { showBottomSheet = false }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
+    if (isFilterSheetOpen) {
+        FilterSheet(
+            filters = filters,
+            onFiltersChange = {
+                filters = it
+                category = null
+                viewModel.applyFilters(it)
+            },
+            onDismiss = { isFilterSheetOpen = false },
+        )
     }
 
     PullToRefreshBox(
@@ -114,60 +85,65 @@ fun HomeScreen(
     ) {
         LazyColumn(modifier = Modifier.padding(16.dp)) {
             item {
-                HomeHeader(userName, photoUrl, onNavigateToProfile, onNavigateToNotifications)
+                val firstName = profile.displayName.substringBefore(' ')
+                HomeHeader(
+                    name = firstName.ifBlank { stringResource(R.string.home_unknown_user) },
+                    photoUrl = profile.photoUrl,
+                    onProfileClick = onNavigateToProfile,
+                    onNotificationsClick = onNavigateToNotifications,
+                )
                 Spacer(modifier = Modifier.height(24.dp))
             }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(MAIN_FILTERS) { filter ->
-                        FilterChip(
-                            selected = selectedMainFilter == filter,
-                            onClick = {
-                                selectedMainFilter = filter
-                                viewModel.loadEpisodes(filterCategory = filter)
-                            },
-                            label = { Text(filter) },
-                        )
-                    }
-                }
+                Categories(
+                    selected = category,
+                    onSelect = {
+                        category = it
+                        viewModel.loadEpisodes(it)
+                    },
+                )
                 Spacer(modifier = Modifier.height(16.dp))
             }
             item {
                 ResultsHeader(
                     updateFailed = shown?.updateFailed == true,
                     isOnline = isOnline,
-                    isFiltered = isAnyFilterApplied,
-                    onFiltersClick = { showBottomSheet = true },
+                    isFiltered = filters != HomeFilters(),
+                    onFiltersClick = { isFilterSheetOpen = true },
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
-            // Exhaustive on purpose: an `else -> Unit` here previously meant a
-            // failed load rendered a blank screen with no way to retry.
-            when (val state = uiState) {
-                is HomeUiState.Success ->
-                    // Keys keep the scroll position when the new list replaces the saved one.
-                    items(state.shows, key = { it.id.key }) {
-                        ShowCard(
-                            title = it.title,
-                            line = it.episode,
-                            note = it.time,
-                            posterUrl = it.getPosterUrl(),
-                            isSubscribed = it.isSubscribed,
-                            onClick = { onNavigateToDetail(it.id) },
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
+            results(uiState, onRetry = viewModel::retry, onShowClick = onNavigateToDetail)
+        }
+    }
+}
 
-                HomeUiState.Loading -> item { PekLoadingView() }
-
-                HomeUiState.Empty -> item {
-                    PekEmptyView("No shows to show here right now.")
-                }
-
-                is HomeUiState.Error -> item {
-                    PekErrorView(error = state.error, onRetry = viewModel::retry)
-                }
+private fun LazyListScope.results(uiState: HomeUiState, onRetry: () -> Unit, onShowClick: (ShowId) -> Unit) {
+    when (uiState) {
+        is HomeUiState.Success ->
+            // Keys keep the scroll position when the new list replaces the saved one.
+            items(uiState.shows, key = { it.id.key }) { show ->
+                ShowCard(show, onClick = { onShowClick(show.id) })
+                Spacer(modifier = Modifier.height(12.dp))
             }
+
+        HomeUiState.Loading -> item { PekLoadingView() }
+
+        HomeUiState.Empty -> item { PekEmptyView(stringResource(R.string.home_empty)) }
+
+        is HomeUiState.Error -> item { PekErrorView(error = uiState.error, onRetry = onRetry) }
+    }
+}
+
+@Composable
+private fun Categories(selected: HomeCategory?, onSelect: (HomeCategory) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(HomeCategory.entries) { category ->
+            FilterChip(
+                selected = category == selected,
+                onClick = { onSelect(category) },
+                label = { Text(stringResource(category.label)) },
+            )
         }
     }
 }
@@ -191,7 +167,7 @@ internal fun HomeHeader(
             onClick = onProfileClick,
         )
         Text(
-            text = "Hello, $name",
+            text = stringResource(R.string.home_greeting, name),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
@@ -218,7 +194,11 @@ internal fun ResultsHeader(updateFailed: Boolean, isOnline: Boolean, isFiltered:
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Results", color = colors.primary, style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = stringResource(R.string.home_results),
+            color = colors.primary,
+            style = MaterialTheme.typography.titleLarge,
+        )
         if (updateFailed) {
             UpdateFailedLabel(isOnline = isOnline)
         }
@@ -231,61 +211,6 @@ internal fun ResultsHeader(updateFailed: Boolean, isOnline: Boolean, isFiltered:
         }
     }
 }
-
-@Composable
-private fun DropdownFilter(
-    selected: String,
-    options: List<String>,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onSelect: (String) -> Unit,
-) {
-    Box {
-        OutlinedButton(onClick = { onExpandedChange(true) }, modifier = Modifier.fillMaxWidth()) {
-            Text(selected, color = MaterialTheme.colorScheme.onSurface)
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            // The year list is nearly 40 entries and filled almost the whole
-            // screen. Material's menu content already scrolls, so capping the
-            // height to about five rows is all that is needed.
-            modifier = Modifier.heightIn(max = DROPDOWN_ITEM_HEIGHT * DROPDOWN_MAX_VISIBLE_ITEMS),
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(option) }, onClick = {
-                    onSelect(option)
-                    onExpandedChange(false)
-                })
-            }
-        }
-    }
-}
-
-// Fixed lists, kept outside so that redrawing Home does not build them again.
-private val MAIN_FILTERS = HomeCategory.entries.map { it.label }
-private val GENRES = listOf(
-    "Genre",
-    "Action & Adventure",
-    "Animation",
-    "Comedy",
-    "Crime",
-    "Documentary",
-    "Drama",
-    "Family",
-    "Sci-Fi & Fantasy",
-    "Mystery",
-    "Reality",
-    "Talk",
-    "Western",
-)
-private val TYPES = listOf("Type", "Scripted", "Miniseries", "Documentary", "Reality", "Talk Show", "News")
-private val YEARS = yearOptions(Year.now().value)
-
-internal fun yearOptions(currentYear: Int) = listOf("Year") + (currentYear downTo 1990).map { it.toString() }
-
-private const val DROPDOWN_MAX_VISIBLE_ITEMS = 5
-private val DROPDOWN_ITEM_HEIGHT = 48.dp
 
 @Preview
 @Composable

@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="detail_poster">Poster</string>
+    <string name="detail_no_description">No description available.</string>
+    <string name="detail_rating">%1$s ⭐</string>
+    <string name="detail_no_rating">No rating</string>
+    <string name="detail_subscribe">Add to Subscriptions</string>
+    <string name="detail_unsubscribe">Remove from Subscriptions</string>
+    <string name="detail_cannot_subscribe">Tracking and subscriptions are unavailable for this show.</string>
+    <string name="detail_episodes">Episodes (%1$d)</string>
+    <string name="detail_episodes_failed">Episodes couldn\'t be loaded</string>
+    <string name="detail_no_episodes">No episodes found</string>
+    <string name="detail_show_more">Show more (%1$d)</string>
+    <string name="detail_episode">S%1$02dE%2$02d • %3$s</string>
+    <string name="detail_no_date">TBA</string>
 </resources>

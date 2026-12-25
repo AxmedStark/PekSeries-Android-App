@@ -34,17 +34,6 @@ sealed interface HomeUiState {
     data class Error(val error: DataError) : HomeUiState
 }
 
-enum class HomeCategory(val label: String) {
-    AiringToday("Airing Now"),
-    Popular("Popular"),
-    Upcoming("Upcoming"),
-    ;
-
-    companion object {
-        fun fromLabel(label: String): HomeCategory = entries.firstOrNull { it.label == label } ?: AiringToday
-    }
-}
-
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val showRepository: ShowRepository,
@@ -69,30 +58,6 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val genreMap = mapOf(
-        "Action & Adventure" to "10759",
-        "Animation" to "16",
-        "Comedy" to "35",
-        "Crime" to "80",
-        "Documentary" to "99",
-        "Drama" to "18",
-        "Family" to "10751",
-        "Sci-Fi & Fantasy" to "10765",
-        "Mystery" to "9648",
-        "Reality" to "10764",
-        "Talk" to "10767",
-        "Western" to "10770",
-    )
-
-    private val typeMap = mapOf(
-        "Scripted" to "4",
-        "Miniseries" to "2",
-        "Documentary" to "0",
-        "Reality" to "3",
-        "Talk Show" to "5",
-        "News" to "1",
-    )
-
     private var loadJob: Job? = null
 
     /** What the screen is showing, kept so [retry] can repeat it. */
@@ -106,8 +71,7 @@ class HomeViewModel @Inject constructor(
         updateWhenBackOnline()
     }
 
-    fun loadEpisodes(filterCategory: String = HomeCategory.AiringToday.label) {
-        val category = HomeCategory.fromLabel(filterCategory)
+    fun loadEpisodes(category: HomeCategory = HomeCategory.AiringToday) {
         load { from ->
             when (category) {
                 HomeCategory.Popular -> showRepository.getTrending(from)
@@ -117,12 +81,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun applyFilters(genre: String, type: String, year: String) {
+    fun applyFilters(filters: HomeFilters) {
         load { from ->
             showRepository.discover(
-                genreId = genreMap[genre]?.takeUnless { genre.isUnset() },
-                year = year.takeUnless { it.isUnset() },
-                typeId = typeMap[type]?.takeUnless { type.isUnset() },
+                genreId = filters.genre?.id,
+                year = filters.year?.toString(),
+                typeId = filters.type?.id,
                 from = from,
             )
         }
@@ -179,12 +143,9 @@ class HomeViewModel @Inject constructor(
 
     private fun shownShows() = _uiState.value as? HomeUiState.Success
 
-    private fun String.isUnset(): Boolean = this == "All" || this in UNSET_LABELS
-
     private fun List<Show>.toUiState() = if (isEmpty()) HomeUiState.Empty else HomeUiState.Success(this)
 
     private companion object {
-        val UNSET_LABELS = setOf("Genre", "Type", "Year")
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }

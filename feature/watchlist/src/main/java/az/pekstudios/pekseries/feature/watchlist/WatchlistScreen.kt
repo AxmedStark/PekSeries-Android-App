@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.feature.watchlist
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,10 +24,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import az.pekstudios.pekseries.core.model.NextEpisode
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.model.TvMazeId
@@ -62,7 +65,7 @@ internal fun WatchlistContent(
     onRetry: () -> Unit,
     onShowClick: (ShowId) -> Unit,
 ) {
-    val tabs = listOf("Upcoming", "Subscriptions")
+    val tabs = listOf(R.string.watchlist_upcoming, R.string.watchlist_subscriptions)
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val coroutineScope = rememberCoroutineScope()
 
@@ -72,7 +75,7 @@ internal fun WatchlistContent(
                 Tab(
                     selected = pagerState.currentPage == index,
                     onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                    text = { Text(title) },
+                    text = { Text(stringResource(title)) },
                     selectedContentColor = MaterialTheme.colorScheme.primary,
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -93,19 +96,12 @@ internal fun WatchlistContent(
         ) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 if (page == 0) {
-                    ShowList(uiState.upcoming, "No upcoming episodes", uiState, onRetry) { show ->
+                    ShowList(uiState.upcoming, R.string.watchlist_no_upcoming, uiState, onRetry) { show ->
                         UpcomingCard(show, onClick = { onShowClick(show.id) })
                     }
                 } else {
-                    ShowList(uiState.subscriptions, "No subscriptions yet", uiState, onRetry) { show ->
-                        ShowCard(
-                            title = show.title,
-                            line = show.episode,
-                            note = show.time,
-                            posterUrl = show.getPosterUrl(),
-                            isSubscribed = true,
-                            onClick = { onShowClick(show.id) },
-                        )
+                    ShowList(uiState.subscriptions, R.string.watchlist_no_subscriptions, uiState, onRetry) { show ->
+                        ShowCard(show, onClick = { onShowClick(show.id) })
                     }
                 }
             }
@@ -117,7 +113,7 @@ internal fun WatchlistContent(
 @Composable
 private fun ShowList(
     shows: List<Show>,
-    emptyText: String,
+    @StringRes emptyText: Int,
     uiState: WatchlistUiState,
     onRetry: () -> Unit,
     card: @Composable (Show) -> Unit,
@@ -131,7 +127,7 @@ private fun ShowList(
             shows.isNotEmpty() -> items(shows, key = { it.id.key }) { card(it) }
             uiState.isInitialLoading -> items(LOADING_CARDS) { LoadingCard() }
             uiState.error != null -> item { PekErrorView(uiState.error, onRetry = onRetry) }
-            else -> item { PekEmptyView(emptyText) }
+            else -> item { PekEmptyView(stringResource(emptyText)) }
         }
     }
 }
@@ -139,15 +135,17 @@ private fun ShowList(
 /** The next episode of a show, with the day and time in front. */
 @Composable
 private fun UpcomingCard(show: Show, onClick: () -> Unit) {
+    val episode = show.nextEpisode
+
     PekCard(onClick = onClick) {
         Column(modifier = Modifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = show.dateDisplay.orEmpty(),
+                text = episode?.date.orEmpty(),
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(
-                text = show.time.orEmpty(),
+                text = episode?.time.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 4.dp),
             )
@@ -158,9 +156,14 @@ private fun UpcomingCard(show: Show, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(text = show.episode.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+            if (episode != null) {
+                Text(
+                    text = stringResource(R.string.watchlist_episode, episode.season, episode.number, episode.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
-        Poster(url = show.getPosterUrl(), modifier = Modifier.size(60.dp, 80.dp))
+        Poster(url = show.imageUrl, modifier = Modifier.size(60.dp, 80.dp))
     }
 }
 
@@ -172,9 +175,14 @@ internal fun WatchlistContentPreview() = PekSeriesTheme {
     val show = Show(
         id = TvMazeId("1"),
         title = "Severance",
-        episode = "S2 E8 - Sweet Vitriol",
-        time = "20:00",
-        dateDisplay = "25 Dec",
+        nextEpisode = NextEpisode(
+            season = 2,
+            number = 8,
+            "Sweet Vitriol",
+            date = "25-12",
+            time = "20:00",
+            airTimeMs = 0,
+        ),
     )
     Surface {
         WatchlistContent(

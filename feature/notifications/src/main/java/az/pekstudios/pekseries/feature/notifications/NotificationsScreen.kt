@@ -52,7 +52,7 @@ internal fun NotificationsContent(notifications: List<NotificationEntity>?, onBa
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Notifications") },
+                title = { Text(stringResource(R.string.notifications_title)) },
                 navigationIcon = { PekBackButton(onClick = onBack) },
                 actions = {
                     if (!notifications.isNullOrEmpty()) {
@@ -70,7 +70,7 @@ internal fun NotificationsContent(notifications: List<NotificationEntity>?, onBa
     ) { padding ->
         if (notifications?.isEmpty() == true) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                PekEmptyView("No notifications yet")
+                PekEmptyView(stringResource(R.string.notifications_empty))
             }
         }
         LazyColumn(

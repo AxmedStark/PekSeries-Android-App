@@ -12,4 +12,7 @@
         google-services.json, which is gitignored.
     -->
     <string name="default_web_client_id">your_web_client_id_here</string>
+    <string name="login_title" translatable="false">PekSeries</string>
+    <string name="login_subtitle">Sign in to follow your shows</string>
+    <string name="login_google">Sign in with Google</string>
 </resources>
