@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( viewModel: HomeViewModel = hiltViewModel(), onNavigateToDetail: (ShowId) -&gt; Unit = {}, onNavigateToNotifications: () -&gt; Unit = {}, onNavigateToProfile: () -&gt; Unit = {}, )</ID>
-    <ID>LongMethod:ProfileScreen.kt$@Composable fun ProfileScreen(onLogout: () -&gt; Unit, viewModel: ProfileViewModel = hiltViewModel())</ID>
     <ID>LongParameterList:TmdbApi.kt$TmdbApi$( @Query("api_key") apiKey: String, @Query("language") language: String = "en-US", @Query("with_genres") genreIds: String? = null, @Query("first_air_date_year") year: String? = null, @Query("with_type") type: String? = null, @Query("sort_by") sortBy: String = "popularity.desc", )</ID>
     <ID>ReturnCount:Signing.kt$internal fun Project.configureReleaseSigning(extension: ApplicationExtension): Boolean</ID>
     <ID>TooGenericExceptionCaught:ErrorMapping.kt$throwable: Throwable</ID>

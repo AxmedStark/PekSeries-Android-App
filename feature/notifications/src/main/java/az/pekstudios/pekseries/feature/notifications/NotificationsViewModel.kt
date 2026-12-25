@@ -5,30 +5,28 @@ import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.database.NotificationEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class NotificationsViewModel @Inject constructor(
-    // Внедряем DAO напрямую
-    private val notificationDao: NotificationDao,
-) : ViewModel() {
-    private val _notifications = MutableStateFlow<List<NotificationEntity>>(emptyList())
-    val notifications = _notifications.asStateFlow()
+class NotificationsViewModel @Inject constructor(private val notificationDao: NotificationDao) : ViewModel() {
 
-    fun loadNotifications() {
-        viewModelScope.launch {
-            notificationDao.getAllNotifications().collect {
-                _notifications.value = it
-            }
-        }
-    }
+    /** `null` until they are read from the phone, so that the list is not called empty too early. */
+    val notifications: StateFlow<List<NotificationEntity>?> = notificationDao.getAllNotifications()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            initialValue = null,
+        )
 
     fun clearNotifications() {
-        viewModelScope.launch {
-            notificationDao.deleteAllNotifications()
-        }
+        viewModelScope.launch { notificationDao.deleteAllNotifications() }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

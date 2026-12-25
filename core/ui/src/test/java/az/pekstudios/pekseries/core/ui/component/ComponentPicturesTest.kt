@@ -52,6 +52,9 @@ class ComponentPicturesTest {
     fun `user photo`() = compare("user-photo") { UserPhotoPreview() }
 
     @Test
+    fun `icon tile`() = compare("icon-tile") { IconTilePreview() }
+
+    @Test
     fun buttons() = compare("buttons") { ButtonsPreview() }
 
     @Test

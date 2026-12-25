@@ -7,18 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekseries.core.domain.DataError
-import az.pekstudios.pekseries.core.ui.theme.PekYellow
-import az.pekstudios.pekseries.core.ui.theme.Primary
 
 /**
  * User-facing copy for a failure.
@@ -46,7 +42,7 @@ fun PekLoadingView(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(color = Primary)
+        CircularProgressIndicator()
     }
 }
 
@@ -59,18 +55,13 @@ fun PekErrorView(error: DataError, modifier: Modifier = Modifier, onRetry: (() -
     ) {
         Text(
             text = error.toUserMessage(),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
 
         if (onRetry != null) {
-            OutlinedButton(
-                onClick = onRetry,
-                modifier = Modifier.padding(top = 16.dp),
-            ) {
-                Text("Retry", color = PekYellow)
-            }
+            PekOutlinedButton("Retry", onClick = onRetry, modifier = Modifier.padding(top = 16.dp))
         }
     }
 }
@@ -83,7 +74,7 @@ fun PekEmptyView(message: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = message,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
