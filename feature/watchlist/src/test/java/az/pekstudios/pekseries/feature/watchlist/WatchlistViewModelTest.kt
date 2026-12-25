@@ -3,6 +3,8 @@ package az.pekstudios.pekseries.feature.watchlist
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
@@ -183,6 +185,31 @@ class WatchlistViewModelTest {
         network.isOnline.value = true
 
         assertThat(vm.uiState.value.subscriptions).hasSize(2)
+    }
+
+    /** The view model lives on while a show is open, so nothing else would load the lists again. */
+    @Test
+    fun `a show added on its details screen appears by itself`() = runTest {
+        givenServer(PekResult.Success(TestData.shows(2)))
+        val vm = viewModel()
+
+        givenServer(PekResult.Success(TestData.shows(3)))
+        repository.toggleSubscription(TvMazeId("3"), TmdbId("3000"))
+
+        assertThat(vm.uiState.value)
+            .isEqualTo(WatchlistUiState(TestData.shows(3), TestData.shows(3), isInitialLoading = false))
+    }
+
+    @Test
+    fun `the lists stay on screen while a change is loaded`() = runTest {
+        givenServer(PekResult.Success(TestData.shows(2)))
+        val vm = viewModel()
+
+        repository.beforeSubscribedShows = { awaitCancellation() }
+        repository.toggleSubscription(TvMazeId("3"), TmdbId("3000"))
+
+        assertThat(vm.uiState.value)
+            .isEqualTo(WatchlistUiState(TestData.shows(2), TestData.shows(2), isInitialLoading = false))
     }
 
     private val network = FakeNetworkMonitor()

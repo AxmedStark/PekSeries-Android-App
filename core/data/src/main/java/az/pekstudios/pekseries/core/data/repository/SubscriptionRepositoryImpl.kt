@@ -12,6 +12,7 @@ import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -19,7 +20,11 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.tasks.await
 import java.time.Instant
 import javax.inject.Inject
@@ -32,6 +37,10 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth,
     private val messaging: FirebaseMessaging,
 ) : SubscriptionRepository {
+
+    private val _changes =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val changes: Flow<Unit> = _changes.asSharedFlow()
 
     override suspend fun getSubscribedIds(from: LoadFrom): PekResult<Set<TvMazeId>> =
         withSubscriptions(from) { docs -> docs.map { it.tvMazeId }.toSet() }
@@ -105,7 +114,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
             val document = subscriptionsOrThrow().document(tvMazeId.value)
 
             if (document.get().await().exists()) {
-                document.delete().await()
+                document.delete().awaitAndAnnounce()
                 messaging.unsubscribeFromTopic(topicFor(tvMazeId)).await()
                 false
             } else {
@@ -115,11 +124,23 @@ class SubscriptionRepositoryImpl @Inject constructor(
                         TMDB_ID to tmdbId.value,
                         "addedAt" to System.currentTimeMillis(),
                     ),
-                ).await()
+                ).awaitAndAnnounce()
                 messaging.subscribeToTopic(topicFor(tvMazeId)).await()
                 true
             }
         }
+
+    /**
+     * Firestore keeps the change even if nobody waits for the server any more, because the
+     * user has left the screen. So it is announced in that case too.
+     */
+    private suspend fun Task<Void>.awaitAndAnnounce() {
+        try {
+            await()
+        } finally {
+            _changes.tryEmit(Unit)
+        }
+    }
 
     override suspend fun syncTopicsWithFcm(): PekResult<Unit> = setTopicsEnabled(enabled = true)
 

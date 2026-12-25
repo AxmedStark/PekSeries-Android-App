@@ -9,6 +9,7 @@ import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.network.CacheRule
 import az.pekstudios.pekseries.core.network.remote.TvMazeApi
 import az.pekstudios.pekseries.core.network.remote.TvMazeShowDto
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.auth.FirebaseAuth
@@ -27,10 +28,16 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SubscriptionRepositoryImplTest {
 
     private val subscriptions = mockk<CollectionReference>()
@@ -41,6 +48,7 @@ class SubscriptionRepositoryImplTest {
     private val tvMazeApi = mockk<TvMazeApi>()
     private val messaging = mockk<FirebaseMessaging> {
         every { subscribeToTopic(any()) } returns Tasks.forResult(null)
+        every { unsubscribeFromTopic(any()) } returns Tasks.forResult(null)
     }
     private val repository = SubscriptionRepositoryImpl(tvMazeApi, firestore, auth, messaging)
 
@@ -71,6 +79,33 @@ class SubscriptionRepositoryImplTest {
             messaging.subscribeToTopic("show_10")
             messaging.subscribeToTopic("show_20")
         }
+    }
+
+    @Test
+    fun `adding and removing a subscription are announced`() = runTest(UnconfinedTestDispatcher()) {
+        val changes = countChanges()
+
+        val added = givenDocument("10", exists = false)
+        every { added.set(any()) } returns Tasks.forResult(null)
+        repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))
+        assertThat(changes()).isEqualTo(1)
+
+        val removed = givenDocument("10", exists = true)
+        every { removed.delete() } returns Tasks.forResult(null)
+        repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))
+        assertThat(changes()).isEqualTo(2)
+    }
+
+    /** Firestore saves the change anyway, so the lists are old although nobody waits for the answer. */
+    @Test
+    fun `a change is announced if the user leaves before the server answers`() = runTest(UnconfinedTestDispatcher()) {
+        val changes = countChanges()
+        val document = givenDocument("10", exists = false)
+        every { document.set(any()) } returns TaskCompletionSource<Void>().task
+
+        launch { repository.toggleSubscription(TvMazeId("10"), TmdbId("1000")) }.cancelAndJoin()
+
+        assertThat(changes()).isEqualTo(1)
     }
 
     @Test
@@ -183,6 +218,12 @@ class SubscriptionRepositoryImplTest {
         assertThat(
             repository.isSubscribed(TvMazeId("10"), LoadFrom.Saved),
         ).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
+    private fun TestScope.countChanges(): () -> Int {
+        var count = 0
+        backgroundScope.launch { repository.changes.collect { count++ } }
+        return { count }
     }
 
     private fun givenDocument(id: String, exists: Boolean): DocumentReference {

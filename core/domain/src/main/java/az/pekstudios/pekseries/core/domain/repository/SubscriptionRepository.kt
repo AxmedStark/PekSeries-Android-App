@@ -5,12 +5,16 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.model.Show
 import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeId
+import kotlinx.coroutines.flow.Flow
 
 /**
  * The signed-in user's subscriptions, stored in Firestore and mirrored to FCM
  * topics so the Cloud Function can fan out new-episode pushes.
  */
 interface SubscriptionRepository {
+
+    /** Emits after a subscription was added or removed, so a list of them knows when it is old. */
+    val changes: Flow<Unit>
 
     /** Fails only if none of the shows could be loaded. */
     suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>>

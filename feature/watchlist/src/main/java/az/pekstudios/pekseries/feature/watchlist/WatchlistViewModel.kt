@@ -57,6 +57,7 @@ class WatchlistViewModel @Inject constructor(
     init {
         loadData()
         updateWhenBackOnline()
+        updateWhenSubscriptionsChange()
     }
 
     /**
@@ -104,6 +105,11 @@ class WatchlistViewModel @Inject constructor(
                 wasOffline = !online
             }
         }
+    }
+
+    /** A show is added on its details screen, while these lists wait behind it. */
+    private fun updateWhenSubscriptionsChange() {
+        viewModelScope.launch { subscriptionRepository.changes.collect { loadData() } }
     }
 
     /**

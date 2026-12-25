@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.51] - 2026-12-25
+### Fixed
+- **Watchlist after a Change:** A show added or removed on its details screen appears in the Watchlist or disappears from it by itself. Before, the Watchlist had to be pulled down first.
+
 ## [1.11.50] - 2026-12-25
 ### Fixed
 - **Category after a Filter:** Choosing "Popular" or another category takes the filters away. Before, the filter icon stayed yellow and the old filters stayed in the sheet, although the list was not filtered any more.
