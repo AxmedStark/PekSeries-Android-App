@@ -7,11 +7,13 @@ import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.getOrDefault
 import az.pekstudios.pekseries.core.domain.getOrNull
 import az.pekstudios.pekseries.core.domain.repository.LoadFrom
+import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
 import az.pekstudios.pekseries.core.domain.usecase.GetWatchStatsUseCase
 import az.pekstudios.pekseries.core.model.UserProfile
 import az.pekstudios.pekseries.core.model.WatchStats
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +37,7 @@ const val MAX_DISPLAY_NAME_LENGTH = 30
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val userProfileRepository: UserProfileRepository,
+    private val subscriptionRepository: SubscriptionRepository,
     private val getWatchStats: GetWatchStatsUseCase,
 ) : ViewModel() {
 
@@ -48,13 +51,26 @@ class ProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
+    private var statsJob: Job? = null
+
     init {
         loadStats()
+        updateWhenSubscriptionsChange()
     }
 
-    /** Shows the saved stats while the new ones load. They stay if the server fails. */
+    /** A show is added on its details screen, while this screen waits behind it. */
+    private fun updateWhenSubscriptionsChange() {
+        viewModelScope.launch { subscriptionRepository.changes.collect { loadStats() } }
+    }
+
+    /**
+     * Shows the saved stats while the new ones load. They stay if the server fails.
+     *
+     * Cancels the load in flight, so a slow old answer cannot replace a newer one.
+     */
     fun loadStats() {
-        viewModelScope.launch {
+        statsJob?.cancel()
+        statsJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoadingStats = true) }
             val savedStats = launch { showSavedStats() }
 

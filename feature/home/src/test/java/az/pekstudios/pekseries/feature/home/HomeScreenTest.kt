@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
+import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import org.junit.Rule
@@ -74,7 +75,12 @@ class HomeScreenTest {
     }
 
     private fun show() {
-        val viewModel = HomeViewModel(repository, FakeUserProfileRepository(), FakeNetworkMonitor())
+        val viewModel = HomeViewModel(
+            showRepository = repository,
+            subscriptionRepository = FakeSubscriptionRepository(),
+            userProfileRepository = FakeUserProfileRepository(),
+            networkMonitor = FakeNetworkMonitor(),
+        )
         compose.setContent { if (isOpen) HomeScreen(viewModel) }
     }
 
