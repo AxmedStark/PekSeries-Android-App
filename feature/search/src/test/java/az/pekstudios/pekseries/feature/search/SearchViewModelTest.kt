@@ -125,6 +125,27 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `retry sends the same query again`() = runTest {
+        repository.searchResult = PekResult.Failure(DataError.Network)
+        val vm = SearchViewModel(repository)
+
+        vm.uiState.test {
+            awaitItem()
+            vm.onQueryChange("dark")
+            advanceTimeBy(1_000)
+            awaitItem() // Loading
+            assertThat(awaitItem()).isEqualTo(SearchUiState.Error(DataError.Network))
+
+            repository.searchResult = PekResult.Success(TestData.shows(1))
+            vm.retry()
+            advanceTimeBy(1_000)
+
+            assertThat(repository.searchQueries).containsExactly("dark", "dark")
+            assertThat(expectMostRecentItem()).isInstanceOf(SearchUiState.Success::class.java)
+        }
+    }
+
+    @Test
     fun `queries are trimmed before being sent`() = runTest {
         repository.searchResult = PekResult.Success(TestData.shows(1))
         val vm = SearchViewModel(repository)

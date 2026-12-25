@@ -13,11 +13,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 sealed interface SearchUiState {
@@ -36,6 +38,8 @@ class SearchViewModel @Inject constructor(private val showRepository: ShowReposi
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private val retries = MutableStateFlow(0)
+
     /**
      * debounce + flatMapLatest replaces the hand-rolled `searchJob?.cancel()`
      * plus `delay(500)`. flatMapLatest cancels the in-flight request when a new
@@ -45,6 +49,7 @@ class SearchViewModel @Inject constructor(private val showRepository: ShowReposi
     val uiState: StateFlow<SearchUiState> = _searchQuery
         .debounce(DEBOUNCE_MS)
         .distinctUntilChanged()
+        .combine(retries) { query, _ -> query }
         .flatMapLatest { query ->
             flow {
                 if (query.trim().length < MIN_QUERY_LENGTH) {
@@ -76,6 +81,9 @@ class SearchViewModel @Inject constructor(private val showRepository: ShowReposi
     fun onQueryChange(query: String) {
         _searchQuery.value = query
     }
+
+    /** Sends the same query again. Setting it again would do nothing, because it did not change. */
+    fun retry() = retries.update { it + 1 }
 
     private companion object {
         const val DEBOUNCE_MS = 400L
