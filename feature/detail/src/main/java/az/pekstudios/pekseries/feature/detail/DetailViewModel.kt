@@ -98,6 +98,7 @@ class DetailViewModel @Inject constructor(
             val mazeId = currentTvMazeId ?: return@launch
             val tmdbId = currentTmdbId ?: return@launch
             if (_uiState.value.isSubscribed == wanted) return@launch
+            _uiState.update { it.copy(error = null) }
 
             when (val result = subscriptionRepository.toggleSubscription(mazeId, tmdbId)) {
                 is PekResult.Success -> _uiState.update { it.copy(isSubscribed = result.data) }

@@ -5,6 +5,15 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.47] - 2026-12-25
+### Changed
+- **Details on the Shared Parts:** The details screen uses the shared buttons, poster and text sizes. The rating is in the yellow of the app.
+
+### Fixed
+- **Poster on Full Screen:** A tap on it no longer presses the button behind it, which could change a subscription. Going back closes the poster, and stays on the show.
+- **Failed Subscribe:** The details screen says why a subscription could not be added or removed. Before, nothing happened.
+- **Screen Readers:** The back button and the poster on the details screen have a name.
+
 ## [1.11.46] - 2026-12-25
 ### Changed
 - **Watchlist on the Shared Parts:** The cards in both lists look like the ones on Home and in Search.
