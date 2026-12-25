@@ -59,7 +59,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
             }
         }
 
-        shows.filterNotNull().sortedBy { it.airTimeMs }
+        shows.filterNotNull().sortedBy { it.nextEpisode?.airTimeMs }
     }
 
     /**

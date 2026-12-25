@@ -63,49 +63,29 @@ class HomeViewModelTest {
         repository.upcomingResult = PekResult.Success(listOf(TestData.show(title = "Upcoming")))
         val vm = viewModel()
 
-        vm.loadEpisodes("Popular")
+        vm.loadEpisodes(HomeCategory.Popular)
         assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Trending")
 
-        vm.loadEpisodes("Upcoming")
+        vm.loadEpisodes(HomeCategory.Upcoming)
         assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Upcoming")
     }
 
     @Test
-    fun `an unrecognised category falls back to airing today`() = runTest {
-        repository.airingTodayResult = PekResult.Success(listOf(TestData.show(title = "Today")))
-        val vm = viewModel()
-
-        vm.loadEpisodes("Nonsense")
-
-        assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Today")
-    }
-
-    @Test
-    fun `placeholder filter labels are sent as null rather than as literal text`() = runTest {
+    fun `a filter that is not chosen is not sent`() = runTest {
         repository.discoverResult = PekResult.Success(TestData.shows(1))
         val vm = viewModel()
 
-        vm.applyFilters(genre = "Genre", type = "Type", year = "Year")
+        vm.applyFilters(HomeFilters())
 
         assertThat(repository.lastDiscoverArgs).isEqualTo(Triple(null, null, null))
     }
 
     @Test
-    fun `All is treated as no filter`() = runTest {
+    fun `chosen filters are sent as TMDB ids`() = runTest {
         repository.discoverResult = PekResult.Success(TestData.shows(1))
         val vm = viewModel()
 
-        vm.applyFilters(genre = "All", type = "All", year = "All")
-
-        assertThat(repository.lastDiscoverArgs).isEqualTo(Triple(null, null, null))
-    }
-
-    @Test
-    fun `named filters are translated into TMDB ids`() = runTest {
-        repository.discoverResult = PekResult.Success(TestData.shows(1))
-        val vm = viewModel()
-
-        vm.applyFilters(genre = "Comedy", type = "Miniseries", year = "2024")
+        vm.applyFilters(HomeFilters(Genre.Comedy, ShowType.Miniseries, year = 2024))
 
         assertThat(repository.lastDiscoverArgs).isEqualTo(Triple("35", "2024", "2"))
     }
@@ -140,7 +120,7 @@ class HomeViewModelTest {
         repository.airingTodayResult = PekResult.Success(listOf(TestData.show(title = "Today")))
         repository.trendingResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
-        vm.loadEpisodes("Popular")
+        vm.loadEpisodes(HomeCategory.Popular)
 
         repository.trendingResult = PekResult.Success(listOf(TestData.show(title = "Trending")))
         vm.retry()
@@ -153,7 +133,7 @@ class HomeViewModelTest {
         repository.airingTodayResult = PekResult.Success(listOf(TestData.show(title = "Today")))
         repository.discoverResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
-        vm.applyFilters(genre = "Comedy", type = "Type", year = "2024")
+        vm.applyFilters(HomeFilters(Genre.Comedy, year = 2024))
 
         repository.lastDiscoverArgs = null
         repository.discoverResult = PekResult.Success(listOf(TestData.show(title = "Filtered")))
@@ -171,7 +151,7 @@ class HomeViewModelTest {
         repository.trendingResult = PekResult.Success(listOf(TestData.show(title = "Trending")))
         val vm = viewModel()
 
-        vm.loadEpisodes("Popular")
+        vm.loadEpisodes(HomeCategory.Popular)
         slowResponse.complete(Unit)
 
         assertThat((vm.uiState.value as HomeUiState.Success).shows.single().title).isEqualTo("Trending")

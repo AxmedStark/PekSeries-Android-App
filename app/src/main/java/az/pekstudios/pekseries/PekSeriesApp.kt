@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -72,15 +73,15 @@ fun PekSeriesMainContent(
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                 val items = listOf(
-                    "Home" to Icons.Filled.Home,
-                    "Search" to Icons.Filled.Search,
-                    "Watchlist" to Icons.Filled.CalendarMonth,
-                    "Profile" to Icons.Filled.Person,
+                    R.string.tab_home to Icons.Filled.Home,
+                    R.string.tab_search to Icons.Filled.Search,
+                    R.string.tab_watchlist to Icons.Filled.CalendarMonth,
+                    R.string.tab_profile to Icons.Filled.Person,
                 )
                 items.forEachIndexed { index, item ->
                     NavigationBarItem(
-                        icon = { Icon(item.second, contentDescription = item.first) },
-                        label = { Text(item.first) },
+                        icon = { Icon(item.second, contentDescription = stringResource(item.first)) },
+                        label = { Text(stringResource(item.first)) },
                         selected = selectedScreen == index,
                         onClick = { selectedScreen = index },
                         colors = NavigationBarItemDefaults.colors(

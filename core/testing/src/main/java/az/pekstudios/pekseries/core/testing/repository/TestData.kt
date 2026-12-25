@@ -8,19 +8,13 @@ import az.pekstudios.pekseries.core.model.TmdbId
 
 object TestData {
 
-    fun show(
-        id: ShowId = TmdbId("1"),
-        title: String = "Test Show",
-        isSubscribed: Boolean = false,
-        airTimeMs: Long = 0L,
-    ) = Show(
+    fun show(id: ShowId = TmdbId("1"), title: String = "Test Show", isSubscribed: Boolean = false) = Show(
         id = id,
         title = title,
-        episode = "S1 E1",
-        time = "20:00",
+        premiereDate = "17-03-2024",
+        rating = 8.5,
         imageUrl = "https://example.test/poster.jpg",
         isSubscribed = isSubscribed,
-        airTimeMs = airTimeMs,
     )
 
     fun shows(count: Int) = List(count) { show(id = TmdbId("${it + 1}"), title = "Show ${it + 1}") }

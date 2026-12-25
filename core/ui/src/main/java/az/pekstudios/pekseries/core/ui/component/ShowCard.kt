@@ -13,39 +13,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import az.pekstudios.pekseries.core.model.Show
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.ui.R
+import java.util.Locale
 
-/**
- * One show in a list. [line] and [note] are the texts under the title, [note] is the quieter one.
- * One that is empty or missing takes no place.
- */
+/** One show in a list, with its premiere date and rating if they are known. */
 @Composable
-fun ShowCard(
-    title: String,
-    line: String?,
-    note: String?,
-    posterUrl: String?,
-    isSubscribed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun ShowCard(show: Show, onClick: () -> Unit, modifier: Modifier = Modifier) {
     PekCard(onClick = onClick, modifier = modifier) {
-        Poster(url = posterUrl, modifier = Modifier.size(60.dp, 80.dp))
+        Poster(url = show.imageUrl, modifier = Modifier.size(60.dp, 80.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.titleMedium)
-            if (!line.isNullOrEmpty()) {
-                Text(line, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (!note.isNullOrEmpty()) {
+            Text(show.title, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.titleMedium)
+            show.premiereDate?.let {
                 Text(
-                    text = note,
+                    text = stringResource(R.string.show_premiere, it),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            show.rating?.let {
+                Text(
+                    // Always with a point: "8.5", not "8,5".
+                    text = stringResource(R.string.show_rating, String.format(Locale.US, "%.1f", it)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
-        if (isSubscribed) {
+        if (show.isSubscribed) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = stringResource(R.string.subscribed),
@@ -58,16 +55,15 @@ fun ShowCard(
 @Preview
 @Composable
 internal fun ShowCardPreview() = PreviewScreen {
-    val poster = "https://example.com/poster.jpg"
-    ShowCard("Severance", "Premiere: 18-02-2022", "Rating: ★ 8.4", poster, isSubscribed = false, onClick = {})
-    ShowCard("Severance", "Premiere: 18-02-2022", "Rating: ★ 8.4", poster, isSubscribed = true, onClick = {})
-    ShowCard(
-        title = "The Lord of the Rings: The Rings of Power",
-        line = "Season 2, episode 8: Shadow and Flame",
-        note = "Rating: ★ 7.3",
-        posterUrl = poster,
-        isSubscribed = true,
-        onClick = {},
+    val show = Show(
+        id = TvMazeId("1"),
+        title = "Severance",
+        premiereDate = "18-02-2022",
+        rating = 8.4,
+        imageUrl = "https://example.com/poster.jpg",
     )
-    ShowCard("Only a title", null, null, null, isSubscribed = false, onClick = {})
+    ShowCard(show, onClick = {})
+    ShowCard(show.copy(isSubscribed = true), onClick = {})
+    ShowCard(show.copy(title = "The Lord of the Rings: The Rings of Power", isSubscribed = true), onClick = {})
+    ShowCard(Show(id = TvMazeId("2"), title = "Only a title"), onClick = {})
 }

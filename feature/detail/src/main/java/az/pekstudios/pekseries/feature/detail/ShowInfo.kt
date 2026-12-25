@@ -29,10 +29,8 @@ import java.util.Locale
 /** Genres, rating, description and poster. */
 @Composable
 internal fun ShowFacts(details: ShowDetails, onPosterClick: () -> Unit, modifier: Modifier = Modifier) {
-    val overview = remember(details) {
-        details.overview?.replace(Regex("<.*?>"), "") ?: "No description available."
-    }
-    val rating = details.rating?.let { String.format(Locale.US, "%.1f", it) + " ⭐" } ?: "No rating"
+    val overview = remember(details) { details.overview?.replace(Regex("<.*?>"), "") }
+    val rating = details.rating?.let { String.format(Locale.US, "%.1f", it) }
     val posterName = stringResource(R.string.detail_poster)
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -44,14 +42,20 @@ internal fun ShowFacts(details: ShowDetails, onPosterClick: () -> Unit, modifier
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = rating,
+                text =
+                    rating?.let { stringResource(R.string.detail_rating, it) }
+                        ?: stringResource(R.string.detail_no_rating),
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(text = overview, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(
+                text = overview ?: stringResource(R.string.detail_no_description),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
             Poster(
                 url = details.posterUrl,
                 modifier = Modifier
@@ -68,7 +72,7 @@ internal fun ShowFacts(details: ShowDetails, onPosterClick: () -> Unit, modifier
 internal fun SubscribeButton(uiState: DetailUiState, isOnline: Boolean, onClick: () -> Unit) {
     if (uiState.canSubscribe) {
         PekButton(
-            text = if (uiState.isSubscribed) "Remove from Subscriptions" else "Add to Subscriptions",
+            text = stringResource(if (uiState.isSubscribed) R.string.detail_unsubscribe else R.string.detail_subscribe),
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
             enabled = isOnline,
@@ -85,7 +89,7 @@ internal fun SubscribeButton(uiState: DetailUiState, isOnline: Boolean, onClick:
     } else if (uiState.cannotSubscribe) {
         PekCard {
             Text(
-                text = "Tracking and subscriptions are unavailable for this show.",
+                text = stringResource(R.string.detail_cannot_subscribe),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -26,15 +27,19 @@ internal fun EditNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Display name") },
+        title = { Text(stringResource(R.string.profile_name)) },
         text = { NameField(name, onNameChange = { name = it }) },
         confirmButton = {
             TextButton(onClick = { onConfirm(name) }, enabled = !isSaving) {
-                if (isSaving) CircularProgressIndicator(modifier = Modifier.size(16.dp)) else Text("Save")
+                if (isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                } else {
+                    Text(stringResource(R.string.profile_save))
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.profile_cancel)) }
         },
     )
 }
@@ -47,7 +52,7 @@ internal fun NameField(name: String, onNameChange: (String) -> Unit) {
         onValueChange = { onNameChange(it.take(MAX_DISPLAY_NAME_LENGTH)) },
         singleLine = true,
         supportingText = {
-            Text("${name.length}/$MAX_DISPLAY_NAME_LENGTH · leave empty to use your account name")
+            Text(stringResource(R.string.profile_name_help, name.length, MAX_DISPLAY_NAME_LENGTH))
         },
     )
 }

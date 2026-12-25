@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -59,12 +60,13 @@ fun ProfileScreen(onLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewMo
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0)
                 .versionName.orEmpty().split(".").take(3).joinToString(".")
-        }.getOrElse { "Unknown" }
-    }
+        }.getOrNull()
+    } ?: stringResource(R.string.profile_unknown_version)
 
+    val errorMessage = uiState.error?.toUserMessage()
     LaunchedEffect(uiState.error) {
-        uiState.error?.let {
-            snackbarHostState.showSnackbar(it.toUserMessage())
+        errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
             viewModel.dismissError()
         }
     }
@@ -109,7 +111,7 @@ internal fun ProfileContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             PekOutlinedButton(
-                text = "Log Out",
+                text = stringResource(R.string.profile_log_out),
                 onClick = onLogout,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 icon = Icons.AutoMirrored.Filled.ExitToApp,
@@ -133,18 +135,18 @@ internal fun ProfileContent(
                 modifier = Modifier.padding(vertical = 24.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(stats.seriesCount, "SERIES", modifier = Modifier.weight(1f))
-                StatCard(stats.episodeCount, "EPISODES", modifier = Modifier.weight(1f))
-                StatCard(stats.totalHours, "HOURS", modifier = Modifier.weight(1f))
+                StatCard(stats.seriesCount, stringResource(R.string.profile_series), modifier = Modifier.weight(1f))
+                StatCard(stats.episodeCount, stringResource(R.string.profile_episodes), modifier = Modifier.weight(1f))
+                StatCard(stats.totalHours, stringResource(R.string.profile_hours), modifier = Modifier.weight(1f))
             }
             Text(
-                text = "Preferences",
+                text = stringResource(R.string.profile_preferences),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.align(Alignment.Start).padding(top = 24.dp, bottom = 12.dp),
             )
             PreferenceItem(
-                title = "Push Notifications",
-                subtitle = "New episodes for shows you follow",
+                title = stringResource(R.string.profile_push),
+                subtitle = stringResource(R.string.profile_push_about),
                 icon = Icons.Filled.Notifications,
                 checked = profile.pushEnabled,
                 onCheckedChange = onPushChange,
@@ -157,12 +159,12 @@ internal fun ProfileContent(
 private fun TitleRow(appVersion: String) {
     Box(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "Profile",
+            text = stringResource(R.string.profile_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.align(Alignment.Center),
         )
         Text(
-            text = "v$appVersion",
+            text = stringResource(R.string.profile_version, appVersion),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.align(Alignment.CenterEnd),

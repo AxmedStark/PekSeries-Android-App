@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profile</string>
+    <string name="profile_version">v%1$s</string>
+    <string name="profile_unknown_version">Unknown</string>
+    <string name="profile_log_out">Log Out</string>
+    <string name="profile_series">SERIES</string>
+    <string name="profile_episodes">EPISODES</string>
+    <string name="profile_hours">HOURS</string>
+    <string name="profile_preferences">Preferences</string>
+    <string name="profile_push">Push Notifications</string>
+    <string name="profile_push_about">New episodes for shows you follow</string>
+    <string name="profile_change_photo">Change photo</string>
+    <string name="profile_reset_photo">Reset photo</string>
+    <string name="profile_edit_name">Edit name</string>
+    <string name="profile_name">Display name</string>
+    <string name="profile_name_help">%1$d/%2$d · leave empty to use your account name</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_cancel">Cancel</string>
+</resources>

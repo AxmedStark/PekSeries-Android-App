@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekseries.core.model.Episode
 
@@ -31,7 +32,9 @@ internal fun LazyListScope.episodes(uiState: DetailUiState, state: EpisodeListSt
     if (episodes.isEmpty() && !uiState.isLoading) {
         item {
             Text(
-                text = if (uiState.updateFailed) "Episodes couldn't be loaded" else "No episodes found",
+                text = stringResource(
+                    if (uiState.updateFailed) R.string.detail_episodes_failed else R.string.detail_no_episodes,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
             )
@@ -48,7 +51,7 @@ internal fun LazyListScope.episodes(uiState: DetailUiState, state: EpisodeListSt
     if (hidden > 0) {
         item {
             TextButton(onClick = state::showMore, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                Text("Show more ($hidden)")
+                Text(stringResource(R.string.detail_show_more, hidden))
             }
         }
     }
@@ -65,7 +68,7 @@ private fun EpisodesHeader(count: Int, isExpanded: Boolean, onClick: () -> Unit)
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "Episodes ($count)", style = MaterialTheme.typography.titleLarge)
+        Text(text = stringResource(R.string.detail_episodes, count), style = MaterialTheme.typography.titleLarge)
         Icon(
             imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
             contentDescription = null,
@@ -76,8 +79,6 @@ private fun EpisodesHeader(count: Int, isExpanded: Boolean, onClick: () -> Unit)
 @Composable
 private fun EpisodeRow(episode: Episode, isSelected: Boolean, onClick: () -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
-    val season = episode.season.toString().padStart(2, '0')
-    val number = episode.number.toString().padStart(2, '0')
 
     Row(
         modifier = Modifier
@@ -88,13 +89,13 @@ private fun EpisodeRow(episode: Episode, isSelected: Boolean, onClick: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "S${season}E$number • ${episode.name}",
+            text = stringResource(R.string.detail_episode, episode.season, episode.number, episode.name),
             color = if (isSelected) primary else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = episode.airdate ?: "TBA",
+            text = episode.airdate ?: stringResource(R.string.detail_no_date),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
