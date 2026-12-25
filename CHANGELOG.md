@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.45] - 2026-12-25
+### Changed
+- **Search on the Shared Parts:** Search uses the same show card as Home, with the same distance between cards.
+
+### Fixed
+- **Retry in Search:** "Retry" after a failed search sends the search again. It did nothing before.
+- **Clear Button:** Screen readers now read out the button that empties the search field.
+
 ## [1.11.44] - 2026-12-25
 ### Changed
 - **Home on the Shared Parts:** Home uses the shared show card, profile photo and button. The texts on a card are a little larger, and the "Apply" button has dark text that is easier to read on the blue.
