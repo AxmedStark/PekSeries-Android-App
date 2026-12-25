@@ -5,6 +5,19 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.48] - 2026-12-25
+### Changed
+- **Profile, Notifications and Sign-in on the Shared Parts:** They use the shared cards, buttons, colors and text sizes. Every screen of the app does now.
+- **Push Notifications Setting:** A tap anywhere on the card changes it, not only on the switch.
+- **Retry:** The button looks like the other outlined buttons.
+
+### Fixed
+- **Profile Photo:** The camera sign on it is no longer cut off.
+- **Profile Title:** It stands as high as the titles of the other tabs.
+- **Long Names:** A long name no longer pushes the edit button off the screen. If the name of the Google account is longer than 30 letters, it can be edited.
+- **Notifications:** "No notifications yet" no longer shows for a moment before the list.
+- **Screen Readers:** The buttons on the notifications screen have a name, and the push notifications setting is read together with its state.
+
 ## [1.11.47] - 2026-12-25
 ### Changed
 - **Details on the Shared Parts:** The details screen uses the shared buttons, poster and text sizes. The rating is in the yellow of the app.

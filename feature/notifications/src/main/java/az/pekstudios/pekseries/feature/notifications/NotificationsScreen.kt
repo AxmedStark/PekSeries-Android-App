@@ -1,98 +1,126 @@
 package az.pekstudios.pekseries.feature.notifications
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.database.NotificationEntity
-import az.pekstudios.pekseries.core.ui.theme.*
+import az.pekstudios.pekseries.core.ui.component.IconTile
+import az.pekstudios.pekseries.core.ui.component.PekBackButton
+import az.pekstudios.pekseries.core.ui.component.PekCard
+import az.pekstudios.pekseries.core.ui.component.PekEmptyView
+import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        viewModel.loadNotifications()
-    }
+    NotificationsContent(notifications, onBack = onBack, onClear = viewModel::clearNotifications)
+}
 
+/** @param notifications `null` until they are read from the phone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NotificationsContent(notifications: List<NotificationEntity>?, onBack: () -> Unit, onClear: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Notifications", color = Color.White) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White)
-                    }
-                },
+                title = { Text("Notifications") },
+                navigationIcon = { PekBackButton(onClick = onBack) },
                 actions = {
-                    if (notifications.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.clearNotifications() }) {
-                            Icon(Icons.Filled.Delete, null, tint = Primary)
+                    if (!notifications.isNullOrEmpty()) {
+                        IconButton(onClick = onClear) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.notifications_clear),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBg),
             )
         },
-        containerColor = DarkBg,
     ) { padding ->
-        if (notifications.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No notifications yet", color = Color.Gray)
+        if (notifications?.isEmpty() == true) {
+            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                PekEmptyView("No notifications yet")
             }
-        } else {
-            LazyColumn(modifier = Modifier.padding(padding).padding(16.dp)) {
-                items(notifications) { notify ->
-                    NotificationItem(notify)
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = padding.calculateBottomPadding() + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(notifications.orEmpty()) { NotificationItem(it) }
         }
     }
 }
 
 @Composable
-fun NotificationItem(notify: NotificationEntity) {
-    val date = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(notify.timestamp))
+private fun NotificationItem(notification: NotificationEntity) {
+    val date = remember(notification.timestamp) {
+        SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(notification.timestamp))
+    }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(CardBg, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier.size(40.dp).background(Primary.copy(alpha = 0.1f), RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Default.Notifications, null, tint = Primary, modifier = Modifier.size(20.dp))
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Column {
-            Text(notify.title, color = PekYellow, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(notify.body, color = Color.White, fontSize = 13.sp)
-            Text(date, color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+    PekCard {
+        IconTile(Icons.Default.Notifications)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = notification.title,
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(text = notification.body, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = date,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
+}
+
+@Preview
+@Composable
+internal fun NotificationsContentPreview() = PekSeriesTheme {
+    NotificationsContent(
+        notifications = listOf(
+            NotificationEntity(title = "Severance", body = "S2 E8 is out today", showId = "1", timestamp = 0),
+        ),
+        onBack = {},
+        onClear = {},
+    )
 }

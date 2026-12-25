@@ -28,6 +28,10 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             // Brings junit, truth, turbine, mockk, coroutines-test and the
             // shared fakes transitively, so a feature declares nothing extra.
             add("testImplementation", project(":core:testing"))
+            // For tests that draw a screen without a phone.
+            add("testImplementation", libs.library("androidx-compose-ui-test-junit4"))
+            add("testImplementation", libs.library("robolectric"))
+            add("debugImplementation", libs.library("androidx-compose-ui-test-manifest"))
         }
     }
 }

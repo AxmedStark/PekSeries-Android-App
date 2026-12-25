@@ -15,12 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekseries.core.ui.component.PekCard
@@ -59,18 +59,14 @@ private fun Modifier.shimmer(): Modifier {
         animationSpec = infiniteRepeatable(tween(durationMillis = 1000, easing = LinearEasing)),
         label = "shimmer",
     )
+    val gray = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = remember(gray) { listOf(gray.copy(alpha = 0.3f), gray.copy(alpha = 0.15f), gray.copy(alpha = 0.3f)) }
     // Read while drawing: read any earlier, it would rebuild every placeholder on
     // each frame of the animation.
     return drawBehind {
-        drawRect(Brush.linearGradient(SHIMMER_COLORS, start = Offset(10f, 10f), end = Offset(end, end)))
+        drawRect(Brush.linearGradient(colors, start = Offset(10f, 10f), end = Offset(end, end)))
     }
 }
-
-private val SHIMMER_COLORS = listOf(
-    Color.Gray.copy(alpha = 0.3f),
-    Color.LightGray.copy(alpha = 0.1f),
-    Color.Gray.copy(alpha = 0.3f),
-)
 
 @Preview
 @Composable

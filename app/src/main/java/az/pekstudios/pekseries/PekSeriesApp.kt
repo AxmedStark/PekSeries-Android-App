@@ -1,8 +1,8 @@
 package az.pekstudios.pekseries
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -14,13 +14,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import az.pekstudios.pekseries.core.model.ShowId
-import az.pekstudios.pekseries.core.ui.theme.*
 import az.pekstudios.pekseries.feature.auth.LoginScreen
 import az.pekstudios.pekseries.feature.auth.LoginViewModel
 import az.pekstudios.pekseries.feature.home.HomeScreen
@@ -72,7 +70,7 @@ fun PekSeriesMainContent(
 
     Scaffold(
         bottomBar = {
-            NavigationBar(containerColor = DarkBg) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                 val items = listOf(
                     "Home" to Icons.Filled.Home,
                     "Search" to Icons.Filled.Search,
@@ -86,11 +84,11 @@ fun PekSeriesMainContent(
                         selected = selectedScreen == index,
                         onClick = { selectedScreen = index },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Primary,
-                            selectedTextColor = Primary,
-                            indicatorColor = DarkBg,
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.background,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -100,8 +98,9 @@ fun PekSeriesMainContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DarkBg)
-                .padding(padding),
+                .padding(padding)
+                // Or a screen with its own Scaffold would leave place for the status bar again.
+                .consumeWindowInsets(padding),
         ) {
             when (selectedScreen) {
                 0 -> HomeScreen(
