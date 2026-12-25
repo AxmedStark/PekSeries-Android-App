@@ -2,15 +2,18 @@ package az.pekstudios.pekseries.feature.home
 
 import androidx.annotation.StringRes
 
+/** What the list on Home is: a ready-made one or what the filters find, never both. */
+sealed interface HomeSelection
+
 /** The ready-made lists at the top of Home. */
-enum class HomeCategory(@param:StringRes val label: Int) {
+enum class HomeCategory(@param:StringRes val label: Int) : HomeSelection {
     AiringToday(R.string.home_airing_now),
     Popular(R.string.home_popular),
     Upcoming(R.string.home_upcoming),
 }
 
 /** What the shows on Home are narrowed to. `null` means any. */
-data class HomeFilters(val genre: Genre? = null, val type: ShowType? = null, val year: Int? = null)
+data class HomeFilters(val genre: Genre? = null, val type: ShowType? = null, val year: Int? = null) : HomeSelection
 
 /** @property id the number TMDB has for it. */
 enum class Genre(val id: String, @param:StringRes val label: Int) {
