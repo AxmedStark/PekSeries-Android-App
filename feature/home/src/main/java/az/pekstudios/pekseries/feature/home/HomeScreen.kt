@@ -75,7 +75,7 @@ fun HomeScreen(
         ModalBottomSheet(
             onDismissRequest = { showBottomSheet = false },
             sheetState = sheetState,
-            containerColor = PekDarkBg,
+            containerColor = DarkBg,
             dragHandle = { BottomSheetDefaults.DragHandle() },
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
@@ -297,7 +297,7 @@ fun HomeShowCard(show: Show, onCardClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
-                tint = Color(0xFF03DAC5),
+                tint = PekTeal,
                 modifier = Modifier.size(24.dp).padding(end = 4.dp),
             )
         }

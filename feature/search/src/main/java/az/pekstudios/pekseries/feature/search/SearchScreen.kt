@@ -31,6 +31,7 @@ import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.PekLoadingView
 import az.pekstudios.pekseries.core.ui.theme.CardBg
+import az.pekstudios.pekseries.core.ui.theme.PekTeal
 import az.pekstudios.pekseries.core.ui.theme.PekYellow
 import az.pekstudios.pekseries.core.ui.theme.Primary
 import az.pekstudios.pekseries.core.ui.theme.TextPrimary
@@ -133,7 +134,7 @@ fun SearchScreen(searchViewModel: SearchViewModel = hiltViewModel(), onNavigateT
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF03DAC5),
+                                tint = PekTeal,
                                 modifier = Modifier
                                     .size(24.dp)
                                     .padding(end = 4.dp),

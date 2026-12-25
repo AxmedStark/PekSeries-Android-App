@@ -10,7 +10,9 @@ android {
 dependencies {
     implementation(projects.core.domain)
 
-    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
 
     testImplementation(projects.core.testing)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.robolectric)
 }
