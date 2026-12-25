@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.53] - 2026-12-25
+### Fixed
+- **Search after a Change:** The mark on a result appears or disappears by itself when the show is added or removed on its details screen. Before, it stayed old for someone who came back within five seconds.
+
 ## [1.11.52] - 2026-12-25
 ### Fixed
 - **Home after a Change:** The mark on a card appears or disappears by itself when the show is added or removed on its details screen. Before, Home had to be pulled down first.

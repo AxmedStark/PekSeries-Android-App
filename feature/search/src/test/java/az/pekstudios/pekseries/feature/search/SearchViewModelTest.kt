@@ -3,7 +3,10 @@ package az.pekstudios.pekseries.feature.search
 import app.cash.turbine.test
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.model.TmdbId
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
+import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
@@ -22,10 +25,13 @@ class SearchViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository = FakeShowRepository()
+    private val subscriptions = FakeSubscriptionRepository()
+
+    private fun viewModel() = SearchViewModel(repository, subscriptions)
 
     @Test
     fun `starts Idle and issues no request`() = runTest {
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         assertThat(vm.uiState.value).isEqualTo(SearchUiState.Idle)
         assertThat(repository.searchQueries).isEmpty()
@@ -33,7 +39,7 @@ class SearchViewModelTest {
 
     @Test
     fun `a query shorter than three characters never reaches the network`() = runTest {
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             assertThat(awaitItem()).isEqualTo(SearchUiState.Idle)
@@ -49,7 +55,7 @@ class SearchViewModelTest {
     @Test
     fun `a settled query produces results`() = runTest {
         repository.searchResult = PekResult.Success(TestData.shows(2))
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             assertThat(awaitItem()).isEqualTo(SearchUiState.Idle)
@@ -75,7 +81,7 @@ class SearchViewModelTest {
     @Test
     fun `rapid typing debounces to a single request for the final query`() = runTest {
         repository.searchResult = PekResult.Success(TestData.shows(1))
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             awaitItem()
@@ -95,7 +101,7 @@ class SearchViewModelTest {
     @Test
     fun `no results reports Empty with the query that found nothing`() = runTest {
         repository.searchResult = PekResult.Success(emptyList())
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             awaitItem()
@@ -111,7 +117,7 @@ class SearchViewModelTest {
     @Test
     fun `a failed search reports the typed error instead of an empty list`() = runTest {
         repository.searchResult = PekResult.Failure(DataError.RateLimited)
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             awaitItem()
@@ -127,7 +133,7 @@ class SearchViewModelTest {
     @Test
     fun `retry sends the same query again`() = runTest {
         repository.searchResult = PekResult.Failure(DataError.Network)
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             awaitItem()
@@ -148,7 +154,7 @@ class SearchViewModelTest {
     @Test
     fun `queries are trimmed before being sent`() = runTest {
         repository.searchResult = PekResult.Success(TestData.shows(1))
-        val vm = SearchViewModel(repository)
+        val vm = viewModel()
 
         vm.uiState.test {
             awaitItem()
@@ -159,4 +165,46 @@ class SearchViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `the mark follows a show that is added on its details screen`() = runTest {
+        repository.searchResult = PekResult.Success(listOf(TestData.show()))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            awaitItem()
+            vm.onQueryChange("dark")
+            awaitItem() // Loading
+            assertThat(awaitItem()).isEqualTo(SearchUiState.Success(listOf(TestData.show())))
+
+            val marked = listOf(TestData.show(isSubscribed = true))
+            repository.searchResult = PekResult.Success(marked)
+            changeSubscription()
+
+            // Not Loading: the results stay on screen until the new ones are here.
+            assertThat(awaitItem()).isEqualTo(SearchUiState.Success(marked))
+        }
+    }
+
+    @Test
+    fun `the results stay if searching again after a change fails`() = runTest {
+        repository.searchResult = PekResult.Success(TestData.shows(2))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            awaitItem()
+            vm.onQueryChange("dark")
+            awaitItem() // Loading
+            awaitItem() // Success
+
+            repository.searchResult = PekResult.Failure(DataError.Network)
+            changeSubscription()
+            advanceTimeBy(1_000)
+
+            assertThat(repository.searchQueries).containsExactly("dark", "dark")
+            expectNoEvents()
+        }
+    }
+
+    private suspend fun changeSubscription() = subscriptions.toggleSubscription(TvMazeId("1"), TmdbId("1"))
 }
