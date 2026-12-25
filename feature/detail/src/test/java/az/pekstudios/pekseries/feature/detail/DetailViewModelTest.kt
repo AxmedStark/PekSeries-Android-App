@@ -324,6 +324,21 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `the error of a failed toggle goes away when the next one works`() = runTest {
+        shows.detailsResult = PekResult.Success(TestData.details())
+        subscriptions.toggleResult = PekResult.Failure(DataError.Server)
+        val vm = viewModel()
+        vm.loadEpisodes(TmdbId("123"))
+        vm.toggleSubscription()
+
+        subscriptions.toggleResult = PekResult.Success(true)
+        vm.toggleSubscription()
+
+        assertThat(vm.uiState.value.isSubscribed).isTrue()
+        assertThat(vm.uiState.value.error).isNull()
+    }
+
+    @Test
     fun `toggling before a show is loaded is a no-op`() = runTest {
         val vm = viewModel()
 
