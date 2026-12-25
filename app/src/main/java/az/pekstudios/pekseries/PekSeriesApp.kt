@@ -18,15 +18,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.theme.*
 import az.pekstudios.pekseries.feature.auth.LoginScreen
 import az.pekstudios.pekseries.feature.auth.LoginViewModel
-import az.pekstudios.pekseries.feature.detail.DetailScreen
 import az.pekstudios.pekseries.feature.home.HomeScreen
-import az.pekstudios.pekseries.feature.notifications.NotificationsScreen
 import az.pekstudios.pekseries.feature.profile.ProfileScreen
 import az.pekstudios.pekseries.feature.search.SearchScreen
 import az.pekstudios.pekseries.feature.watchlist.WatchListScreen
@@ -45,35 +42,13 @@ fun PekSeriesApp(pendingShowId: StateFlow<ShowId?>, onShowIdHandled: () -> Unit)
         // screen still lands on the right show once the user gets in.
         LaunchedEffect(showId) {
             showId?.let { id ->
-                navController.navigate("detail/${id.key}") {
-                    launchSingleTop = true
-                }
+                navController.openShowFromLink(id)
                 onShowIdHandled()
             }
         }
 
-        NavHost(navController = navController, startDestination = "main") {
-            composable("main") {
-                PekSeriesMainContent(
-                    onLogout = loginViewModel::logout,
-                    onNavigateToDetail = { id -> navController.navigate("detail/${id.key}") },
-                    onNavigateToNotifications = { navController.navigate("notifications") },
-                )
-            }
-
-            composable("notifications") {
-                NotificationsScreen(
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
-            composable("detail/{showId}") { backStackEntry ->
-                val key = backStackEntry.arguments?.getString("showId").orEmpty()
-                DetailScreen(
-                    showId = ShowId.fromKey(key),
-                    onBackClick = { navController.popBackStack() },
-                )
-            }
+        NavHost(navController = navController, startDestination = MainRoute) {
+            pekSeriesScreens(navController, onLogout = loginViewModel::logout)
         }
     } else {
         LoginScreen(loginViewModel = loginViewModel)
