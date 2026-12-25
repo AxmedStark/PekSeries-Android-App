@@ -5,6 +5,16 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.46] - 2026-12-25
+### Changed
+- **Watchlist on the Shared Parts:** The cards in both lists look like the ones on Home and in Search.
+
+### Fixed
+- **Failed Load in the Watchlist:** The error is shown in place of the missing list. Before, "No subscriptions yet" stood under it.
+- **Retry in the Watchlist:** "Retry" shows that the lists are loading. It showed "No subscriptions yet" until the answer came.
+- **Empty Lists in the Watchlist:** An empty list can be pulled down to refresh.
+- **Shows Without a Rating:** Their cards no longer keep an empty line for it.
+
 ## [1.11.45] - 2026-12-25
 ### Changed
 - **Search on the Shared Parts:** Search uses the same show card as Home, with the same distance between cards.
