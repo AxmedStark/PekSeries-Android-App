@@ -68,7 +68,7 @@ graph TD
 | `:core:network` | Retrofit service definitions, wire DTOs and the HTTP client: cache, time limit, retry. Nothing else. |
 | `:core:database` | Room database, entities, DAOs. |
 | `:core:datastore` | Typed user preferences over DataStore. |
-| `:core:ui` | The one theme (always dark: colors, text styles, window, system bars) plus shared Composables (`PekLoadingView`, `PekErrorView`, `PekEmptyView`). |
+| `:core:ui` | The one theme (always dark: colors, text styles, window, system bars) plus shared Composables: `ShowCard`, `Poster`, `UserPhoto`, `PekButton`, `PekOutlinedButton`, `PekLoadingView`, `PekErrorView`, `PekEmptyView`. Each has a preview, and picture tests notice when one looks different. |
 | `:core:work` | FCM service and the deep-link contract. |
 | `:core:testing` | Fakes, test data and `MainDispatcherRule`, shared by every test. |
 | `:benchmark` | Measures the installed app from the outside and records its baseline profile. Ships nothing. |
@@ -254,6 +254,7 @@ stubbing DSL in every test.
 | `:core:domain` | `PekResult` algebra, validation rules, watch-stats use case |
 | `:core:data` | Exception → `DataError` mapping, DTO → domain mappers |
 | `:core:database` | DAO behaviour and Flow emissions (Robolectric) |
+| `:core:ui` | Theme colors, error texts, and the look of every shared Composable except the spinner (Roborazzi pictures) |
 | `:core:datastore` | Preference round-trips and clearing semantics |
 | `:feature:*` | ViewModel state transitions, including every failure path |
 

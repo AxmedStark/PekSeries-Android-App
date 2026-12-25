@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.ui.theme.PekYellow
@@ -88,3 +89,18 @@ fun PekEmptyView(message: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+@Preview
+@Composable
+internal fun PekLoadingViewPreview() = PreviewScreen { PekLoadingView() }
+
+@Preview
+@Composable
+internal fun PekErrorViewPreview() = PreviewScreen {
+    PekErrorView(DataError.Network, onRetry = {})
+    PekErrorView(DataError.NotFound)
+}
+
+@Preview
+@Composable
+internal fun PekEmptyViewPreview() = PreviewScreen { PekEmptyView("No shows to show here right now.") }

@@ -5,6 +5,11 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.43] - 2026-12-25
+### Added
+- **Shared Parts:** The show card, the poster, the round profile photo and the main buttons exist once in `:core:ui`, with previews in Android Studio. The screens still draw their own copies and move over one at a time.
+- **Picture Tests:** The tests draw the shared parts and compare them with saved pictures, so a change in how one looks fails the build until the new picture is saved.
+
 ## [1.11.42] - 2026-12-25
 ### Changed
 - **One Theme:** Parts of the screens that have no color of their own now get the app's blue and greys. They used to get red from the old theme, such as the text selection handles, or a purple grey from Material, such as the refresh circle and the filter chips that are not selected.

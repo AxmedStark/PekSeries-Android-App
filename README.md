@@ -101,6 +101,7 @@ Also gitignored: `google-services.json`, `firebase-key.json`, `*.jks`.
 ./gradlew :koverHtmlReportCoverage  # test coverage, opens from build/reports/kover/htmlCoverage
 ./gradlew detekt                    # Kotlin code checks, rules in config/detekt
 ./gradlew spotlessApply             # format the code, rules in .editorconfig
+./gradlew :core:ui:recordRoborazziDebug  # save new pictures of the shared parts
 ./gradlew assembleProdRelease       # minified release build
 ./gradlew bundleProdRelease         # AAB for Play Store
 ```
@@ -257,10 +258,16 @@ No key is stored: Google accepts only approved runs of this repo's `main`.
 
 ## Testing
 
-92 unit tests across domain, data and feature modules. Shared fakes and the
+Unit tests cover the domain, data, UI and feature modules. Shared fakes and the
 `MainDispatcherRule` live in `:core:testing`, so a module under test only needs
 `testImplementation(projects.core.testing)`.
 
 ```bash
 ./gradlew test
 ```
+
+The tests of `:core:ui` also draw its shared parts and compare them with the
+pictures in `core/ui/src/test/pictures`. If one fails, the old and new look are
+side by side in `core/ui/build/outputs/roborazzi` (on CI: in the `test-reports`
+artifact). If the change is wanted, save the new pictures with
+`./gradlew :core:ui:recordRoborazziDebug` and commit them.
