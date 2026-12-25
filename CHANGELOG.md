@@ -5,6 +5,15 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.44] - 2026-12-25
+### Changed
+- **Home on the Shared Parts:** Home uses the shared show card, profile photo and button. The texts on a card are a little larger, and the "Apply" button has dark text that is easier to read on the blue.
+- **Text Sizes on Home:** The greeting is a little smaller, "Results" and "Filters" a little larger, so that all of them are sizes from the theme.
+
+### Fixed
+- **Buttons with Names:** Screen readers now read out the profile photo, the bell and the filter icon on Home. They had no name.
+- **Long Names:** A very long name no longer pushes the bell off the screen.
+
 ## [1.11.43] - 2026-12-25
 ### Added
 - **Shared Parts:** The show card, the poster, the round profile photo and the main buttons exist once in `:core:ui`, with previews in Android Studio. The screens still draw their own copies and move over one at a time.

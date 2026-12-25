@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_profile">Profile</string>
+    <string name="home_notifications">Notifications</string>
+    <string name="home_filters">Filters</string>
+</resources>
