@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.ShowRepository
+import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.model.Show
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +19,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
@@ -33,7 +38,10 @@ sealed interface SearchUiState {
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class SearchViewModel @Inject constructor(private val showRepository: ShowRepository) : ViewModel() {
+class SearchViewModel @Inject constructor(
+    private val showRepository: ShowRepository,
+    private val subscriptionRepository: SubscriptionRepository,
+) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -51,26 +59,7 @@ class SearchViewModel @Inject constructor(private val showRepository: ShowReposi
         .distinctUntilChanged()
         .combine(retries) { query, _ -> query }
         .flatMapLatest { query ->
-            flow {
-                if (query.trim().length < MIN_QUERY_LENGTH) {
-                    emit(SearchUiState.Idle)
-                    return@flow
-                }
-
-                emit(SearchUiState.Loading)
-                emit(
-                    when (val result = showRepository.search(query.trim())) {
-                        is PekResult.Failure -> SearchUiState.Error(result.error)
-
-                        is PekResult.Success ->
-                            if (result.data.isEmpty()) {
-                                SearchUiState.Empty(query)
-                            } else {
-                                SearchUiState.Success(result.data)
-                            }
-                    },
-                )
-            }
+            if (query.trim().length < MIN_QUERY_LENGTH) flowOf(SearchUiState.Idle) else resultsFor(query)
         }
         .stateIn(
             scope = viewModelScope,
@@ -84,6 +73,26 @@ class SearchViewModel @Inject constructor(private val showRepository: ShowReposi
 
     /** Sends the same query again. Setting it again would do nothing, because it did not change. */
     fun retry() = retries.update { it + 1 }
+
+    /**
+     * Searches again after a subscription was added or removed, because the results are
+     * marked with it. Meanwhile they stay on screen, and also if that search fails.
+     */
+    private fun resultsFor(query: String): Flow<SearchUiState> = subscriptionRepository.changes
+        .onStart { emit(Unit) }
+        .mapLatest { search(query) }
+        .runningReduce { shown, new ->
+            val keepShown = shown is SearchUiState.Success && new is SearchUiState.Error
+            if (keepShown) shown else new
+        }
+        .onStart { emit(SearchUiState.Loading) }
+
+    private suspend fun search(query: String): SearchUiState = when (val result = showRepository.search(query.trim())) {
+        is PekResult.Failure -> SearchUiState.Error(result.error)
+
+        is PekResult.Success ->
+            if (result.data.isEmpty()) SearchUiState.Empty(query) else SearchUiState.Success(result.data)
+    }
 
     private companion object {
         const val DEBOUNCE_MS = 400L
