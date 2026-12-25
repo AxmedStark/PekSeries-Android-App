@@ -7,11 +7,11 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
+import az.pekstudios.pekseries.core.ui.theme.drawBehindSystemBars
 import az.pekstudios.pekseries.core.work.PekDeepLink
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
         logFcmTokenInDebug()
 
-        enableEdgeToEdge()
+        drawBehindSystemBars()
         val showIds = pendingShowId.asStateFlow()
         setContent {
             PekSeriesTheme {

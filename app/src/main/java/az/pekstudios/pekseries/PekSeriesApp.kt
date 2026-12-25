@@ -72,7 +72,7 @@ fun PekSeriesMainContent(
 
     Scaffold(
         bottomBar = {
-            NavigationBar(containerColor = PekDarkBg) {
+            NavigationBar(containerColor = DarkBg) {
                 val items = listOf(
                     "Home" to Icons.Filled.Home,
                     "Search" to Icons.Filled.Search,
@@ -88,7 +88,7 @@ fun PekSeriesMainContent(
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Primary,
                             selectedTextColor = Primary,
-                            indicatorColor = PekDarkBg,
+                            indicatorColor = DarkBg,
                             unselectedIconColor = Color.Gray,
                             unselectedTextColor = Color.Gray,
                         ),
@@ -100,7 +100,7 @@ fun PekSeriesMainContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PekDarkBg)
+                .background(DarkBg)
                 .padding(padding),
         ) {
             when (selectedScreen) {

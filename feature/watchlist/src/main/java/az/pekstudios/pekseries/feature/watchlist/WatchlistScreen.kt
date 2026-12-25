@@ -51,7 +51,7 @@ fun WatchListScreen(onNavigateToDetail: (ShowId) -> Unit = {}, viewModel: Watchl
     val todayEpisodes = uiState.upcoming
     val subscriptions = uiState.subscriptions
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF121212))) {
+    Column(modifier = Modifier.fillMaxSize().background(DarkBg)) {
         // Only without lists to show; otherwise the label below says they are old.
         uiState.error?.let { error ->
             PekErrorView(error = error, onRetry = viewModel::retry)
@@ -59,7 +59,7 @@ fun WatchListScreen(onNavigateToDetail: (ShowId) -> Unit = {}, viewModel: Watchl
 
         TabRow(
             selectedTabIndex = pagerState.currentPage,
-            containerColor = Color(0xFF121212),
+            containerColor = DarkBg,
             contentColor = Color.White,
             indicator = { tabPositions ->
                 TabRowDefaults.SecondaryIndicator(
@@ -227,7 +227,7 @@ fun SubscriptionCard(show: Show, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
-            tint = Color(0xFF03DAC5),
+            tint = PekTeal,
             modifier = Modifier.size(24.dp),
         )
     }

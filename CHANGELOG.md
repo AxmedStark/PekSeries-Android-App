@@ -5,6 +5,16 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.42] - 2026-12-25
+### Changed
+- **One Theme:** Parts of the screens that have no color of their own now get the app's blue and greys. They used to get red from the old theme, such as the text selection handles, or a purple grey from Material, such as the refresh circle and the filter chips that are not selected.
+- **Colors in One Place:** Each color exists once. Four of them had two names or were written out again in the screens.
+
+### Fixed
+- **White Start:** The window is dark while the app starts, instead of white.
+- **System Bars:** On a phone in light mode, the navigation buttons at the bottom now fit the dark app too.
+- **Launcher Icon:** The background is the app's dark grey. The color was written in the wrong order and came out as an almost transparent blue.
+
 ## [1.11.41] - 2026-12-25
 ### Changed
 - **AndroidX Versions:** Activity 1.13.1, Lifecycle 2.11.1, DataStore 1.3.0 and the two AndroidX test libraries are on their newest stable versions. The version list showed much older ones than the app really used.

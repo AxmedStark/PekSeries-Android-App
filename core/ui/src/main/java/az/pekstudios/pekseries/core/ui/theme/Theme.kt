@@ -1,58 +1,56 @@
 package az.pekstudios.pekseries.core.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.compositeOver
 
-private val DarkColorScheme = darkColorScheme(
-    primary = PekRed,
-    secondary = PekRed,
-    tertiary = PekGray,
-    background = PekDarkBg,
-    surface = PekCardBg,
-    onPrimary = Color.White,
-    onBackground = PekWhite,
-    onSurface = PekWhite,
+/**
+ * Every color a Material component can take by itself, so that none of them
+ * falls back to Material's purple. Only the error reds are Material's own.
+ */
+internal val DarkColorScheme = darkColorScheme(
+    primary = Primary,
+    onPrimary = DarkBg,
+    primaryContainer = Primary.asContainer(),
+    onPrimaryContainer = Primary,
+    inversePrimary = Color(0xFF006780),
+    secondary = PekYellow,
+    onSecondary = DarkBg,
+    // Blue, not yellow: Material uses this pair for whatever is selected.
+    secondaryContainer = Primary.asContainer(),
+    onSecondaryContainer = Primary,
+    tertiary = PekTeal,
+    onTertiary = DarkBg,
+    tertiaryContainer = PekTeal.asContainer(),
+    onTertiaryContainer = PekTeal,
+    background = DarkBg,
+    onBackground = TextPrimary,
+    surface = DarkBg,
+    onSurface = TextPrimary,
+    surfaceVariant = Color.DarkGray,
+    onSurfaceVariant = TextSecondary,
+    inverseSurface = Color.White,
+    inverseOnSurface = DarkBg,
+    outline = Color.Gray,
+    outlineVariant = Color.DarkGray,
+    surfaceBright = Color.DarkGray,
+    surfaceDim = DarkBg,
+    surfaceContainerLowest = DarkBg,
+    surfaceContainerLow = DarkBg,
+    surfaceContainer = CardBg,
+    surfaceContainerHigh = CardBg,
+    surfaceContainerHighest = Color.DarkGray,
 )
 
+private fun Color.asContainer() = copy(alpha = 0.2f).compositeOver(DarkBg)
+
+/** Always dark, also on a phone in light mode. */
 @Composable
-fun PekSeriesTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-
-        else -> DarkColorScheme
-    }
-
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-//            window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
-        }
-    }
-
+fun PekSeriesTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = DarkColorScheme,
         typography = Typography,
         content = content,
     )

@@ -84,7 +84,7 @@ fun ProfileScreen(onLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewMo
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Color(0xFF121212),
+        containerColor = DarkBg,
         bottomBar = {
             OutlinedButton(
                 onClick = onLogout,

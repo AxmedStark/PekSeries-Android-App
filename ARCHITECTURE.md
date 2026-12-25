@@ -68,7 +68,7 @@ graph TD
 | `:core:network` | Retrofit service definitions, wire DTOs and the HTTP client: cache, time limit, retry. Nothing else. |
 | `:core:database` | Room database, entities, DAOs. |
 | `:core:datastore` | Typed user preferences over DataStore. |
-| `:core:ui` | Theme plus shared Composables (`PekLoadingView`, `PekErrorView`, `PekEmptyView`). |
+| `:core:ui` | The one theme (always dark: colors, text styles, window, system bars) plus shared Composables (`PekLoadingView`, `PekErrorView`, `PekEmptyView`). |
 | `:core:work` | FCM service and the deep-link contract. |
 | `:core:testing` | Fakes, test data and `MainDispatcherRule`, shared by every test. |
 | `:benchmark` | Measures the installed app from the outside and records its baseline profile. Ships nothing. |
