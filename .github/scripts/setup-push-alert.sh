@@ -20,10 +20,12 @@ CHANNEL="$(gcloud beta monitoring channels list --project "$PROJECT" \
 # Reads a policy from stdin and creates it, or updates the one with the same name.
 save_policy() {
   local name="$1" existing
-  { printf 'displayName: "%s"\ncombiner: OR\nnotificationChannels: ["%s"]\n' "$name" "$CHANNEL"; cat; } > "$FILE"
+  printf 'displayName: "%s"\ncombiner: OR\nnotificationChannels: ["%s"]\n' "$name" "$CHANNEL" > "$FILE"
+  cat >> "$FILE"
   existing="$(gcloud monitoring policies list --project "$PROJECT" \
     --filter "displayName=\"$name\"" --format 'value(name)' --limit 1)"
   if [ -n "$existing" ]; then
+    echo "name: $existing" >> "$FILE"
     gcloud monitoring policies update "$existing" --project "$PROJECT" --policy-from-file "$FILE" > /dev/null
   else
     gcloud monitoring policies create --project "$PROJECT" --policy-from-file "$FILE" > /dev/null
@@ -49,7 +51,7 @@ alertStrategy:
   autoClose: 1800s
 POLICY
 
-# A run is one request, and only a good run answers with 2xx. 114 minutes and one
+# A run is one request, and only a good run answers with 200. 114 minutes and one
 # more are longer than the gap after an hour that needed its last repeat, and
 # shorter than the gap after an hour without any good run.
 save_policy 'PekSeries: push job does not run' << 'POLICY'
@@ -66,7 +68,7 @@ conditions:
         resource.type="cloud_run_revision"
         AND resource.labels.service_name="checknewepisodes"
         AND metric.type="run.googleapis.com/request_count"
-        AND metric.labels.response_code_class="2xx"
+        AND metric.labels.response_code="200"
       aggregations:
         - alignmentPeriod: 6840s
           perSeriesAligner: ALIGN_SUM
