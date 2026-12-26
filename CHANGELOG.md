@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.62] - 2026-12-26
+### Changed
+- **Newer Compose:** Compose 2026.12.00 with Material 3 1.5.0, built with Android SDK 37.1, which this Compose needs. The app still runs on Android 8 and up.
+
 ## [1.11.61] - 2026-12-26
 ### Added
 - **Email When the Push Job Breaks:** Google sends an email when episodes could not be announced, or when the push job has not finished a run for almost two hours. On 24 December every notification failed for a few hours, and only the log showed it. The alerts start after `setup-push-alert.sh` has run once in Google Cloud Shell.
