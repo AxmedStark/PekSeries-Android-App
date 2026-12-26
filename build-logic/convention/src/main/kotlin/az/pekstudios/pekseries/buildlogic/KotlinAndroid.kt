@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
  */
 internal fun Project.configureKotlinAndroid(extension: CommonExtension) {
     extension.compileSdk = PekBuildConfig.COMPILE_SDK
+    extension.compileSdkMinor = PekBuildConfig.COMPILE_SDK_MINOR
 
     extension.defaultConfig.minSdk = PekBuildConfig.MIN_SDK
 
