@@ -11,6 +11,8 @@ import az.pekstudios.pekseries.core.network.remote.TmdbShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeShowDto
 import az.pekstudios.pekseries.core.network.remote.TvMazeShowEpisodeDto
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -71,19 +73,25 @@ internal fun TvMazeShowEpisodeDto.toEpisode(): Episode = Episode(
     runtime = runtime,
 )
 
+/** Not Instant.parse: on older Android versions it only reads a time that ends in "Z", and TVMaze sends "+00:00". */
+internal val TvMazeShowEpisodeDto.airsAt: Instant? get() = airstamp?.let { OffsetDateTime.parse(it).toInstant() }
+
 /** A subscribed show rendered as its next upcoming episode. */
-internal fun TvMazeShowDto.toUpcomingShow(season: Int, number: Int, episodeName: String, airstamp: Instant): Show =
-    Show(
+internal fun TvMazeShowDto.toUpcomingShow(episode: TvMazeShowEpisodeDto, airsAt: Instant): Show {
+    val hasAirtime = !episode.airtime.isNullOrEmpty()
+
+    return Show(
         id = showId,
         title = name,
         imageUrl = image?.medium.orEmpty(),
         nextEpisode = NextEpisode(
-            season = season,
-            number = number,
-            name = episodeName,
-            date = DATE_FORMATTER.format(airstamp),
-            time = TIME_FORMATTER.format(airstamp),
-            airTimeMs = airstamp.toEpochMilli(),
+            season = episode.season,
+            number = episode.number,
+            name = episode.name,
+            date = DATE_FORMATTER.format(if (hasAirtime) airsAt else LocalDate.parse(episode.airdate)),
+            time = if (hasAirtime) TIME_FORMATTER.format(airsAt) else null,
+            airTimeMs = airsAt.toEpochMilli(),
         ),
         isSubscribed = true,
     )
+}

@@ -144,11 +144,9 @@ private fun UpcomingCard(show: Show, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.titleSmall,
             )
-            Text(
-                text = episode?.time.orEmpty(),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            episode?.time?.let {
+                Text(text = it, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(

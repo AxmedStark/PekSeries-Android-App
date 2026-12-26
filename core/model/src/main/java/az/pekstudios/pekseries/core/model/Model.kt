@@ -12,13 +12,17 @@ data class Show(
     val isSubscribed: Boolean = false,
 )
 
-/** The next episode of a show, with the day and time it airs in the time zone of the phone. */
+/**
+ * The next episode of a show, with the day and time it airs in the time zone of the phone.
+ *
+ * @property time null if it is not known, which is common for streaming.
+ */
 data class NextEpisode(
     val season: Int,
     val number: Int,
     val name: String,
     val date: String,
-    val time: String,
+    val time: String?,
     val airTimeMs: Long,
 )
 

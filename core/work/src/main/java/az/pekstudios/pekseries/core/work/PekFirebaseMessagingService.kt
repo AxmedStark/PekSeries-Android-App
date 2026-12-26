@@ -40,7 +40,8 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
 
         val title = message.data["title"] ?: getString(R.string.notification_default_title)
-        val body = message.data["body"] ?: getString(R.string.notification_default_body)
+        val body = message.data["body"]?.let { episodeText(it, airTime = message.data["airTime"]) }
+            ?: getString(R.string.notification_default_body)
         val showId = message.data["showId"]?.let(PekDeepLink::showId)
 
         // onMessageReceived already runs off the main thread, and the process may

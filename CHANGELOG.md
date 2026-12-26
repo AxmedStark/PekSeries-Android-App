@@ -5,6 +5,14 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.54] - 2026-12-26
+### Added
+- **Airing Time in Notifications:** A new episode notification ends with the time it airs, on the clock of the phone, such as "S1 E1 - Pilot - 12:00". The small time below it is still when the notification arrived.
+
+### Fixed
+- **Made-up Airing Times:** TVMaze has no time for about half of the streaming episodes and fills in noon. The Watchlist showed that noon as the airing time. It now shows only the day for these episodes.
+- **Upcoming on Older Phones:** The Watchlist could not read the airing times on older Android versions, so "Upcoming" showed an error there.
+
 ## [1.11.53] - 2026-12-25
 ### Fixed
 - **Search after a Change:** The mark on a result appears or disappears by itself when the show is added or removed on its details screen. Before, it stayed old for someone who came back within five seconds.

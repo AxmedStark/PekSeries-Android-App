@@ -28,8 +28,8 @@ class TvMazeApiTest {
             MockResponse.Builder().body(
                 """
                 [{"id":12192,"url":"https://www.tvmaze.com/episodes/12192","name":"Pilot","season":1,"number":1,
-                  "airdate":"2008-01-20","airstamp":"2008-01-21T03:00:00+00:00","runtime":60},
-                 {"id":12193,"name":"TBA","season":1,"number":2,"airdate":"","airstamp":null,"runtime":null}]
+                  "airdate":"2008-01-20","airtime":"22:00","airstamp":"2008-01-21T03:00:00+00:00","runtime":60},
+                 {"id":12193,"name":"TBA","season":1,"number":2,"airdate":"","airtime":"","airstamp":null,"runtime":null}]
                 """.trimIndent(),
             ).build(),
         )
@@ -46,6 +46,7 @@ class TvMazeApiTest {
                 season = 1,
                 number = 1,
                 airdate = "2008-01-20",
+                airtime = "22:00",
                 airstamp = "2008-01-21T03:00:00+00:00",
                 runtime = 60,
             ),
@@ -55,6 +56,7 @@ class TvMazeApiTest {
                 season = 1,
                 number = 2,
                 airdate = "",
+                airtime = "",
                 airstamp = null,
                 runtime = null,
             ),

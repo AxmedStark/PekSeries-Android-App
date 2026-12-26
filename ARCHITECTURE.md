@@ -182,12 +182,18 @@ sequenceDiagram
     App->>App: onNewIntent → navigate to detail
 ```
 
-Two things to know:
+Three things to know:
 
 **Messages are data-only.** There is no `notification` block, so FCM never
 auto-displays anything and `onMessageReceived` always runs. The app builds the
 notification itself. This is why `priority: "high"` matters — without it Doze
 defers data messages, sometimes for hours.
+
+**The airing time is optional.** One message goes to every time zone, so it
+carries `airTime` as a full timestamp and the app adds the local time to the
+text. TVMaze has no time for about half of the streaming episodes and fills in
+noon, so then the message has no `airTime`. The history shows when the message
+arrived.
 
 **Deep links go through a URI, not a class reference.** `:core:work` cannot
 reference `MainActivity` without inverting the module dependency, so it fires an

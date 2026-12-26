@@ -63,6 +63,8 @@ data class TvMazeShowEpisodeDto(
     val season: Int,
     val number: Int,
     val airdate: String?,
+    /** Empty if TVMaze does not know it. [airstamp] is then noon on the [airdate], which is not real. */
+    val airtime: String?,
     val airstamp: String?,
     val runtime: Int?,
 )
