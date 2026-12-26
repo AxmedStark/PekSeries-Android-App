@@ -12,6 +12,7 @@ import az.pekstudios.pekseries.core.network.remote.TvMazeShowEpisodeDto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
 
 class ShowMappersTest {
 
@@ -76,7 +77,7 @@ class ShowMappersTest {
         val airs = Instant.parse("2027-01-05T20:00:00Z")
 
         val show = TvMazeShowDto(id = 44933, name = "Severance", image = null)
-            .toUpcomingShow(season = 3, number = 1, episodeName = "Hello", airstamp = airs)
+            .toUpcomingShow(episode(airdate = "2027-01-05", airtime = "15:00"), airsAt = airs)
 
         assertThat(show.id).isEqualTo(TvMazeId("44933"))
         assertThat(show.isSubscribed).isTrue()
@@ -84,8 +85,32 @@ class ShowMappersTest {
             assertThat(listOf(season, number)).containsExactly(3, 1).inOrder()
             assertThat(name).isEqualTo("Hello")
             assertThat(airTimeMs).isEqualTo(airs.toEpochMilli())
+            assertThat(time).isEqualTo(airs.atZone(ZoneId.systemDefault()).toLocalTime().toString())
         }
     }
+
+    /** TVMaze says noon where the show is made, which can be another day here. */
+    @Test
+    fun `an episode without an airing time only has the announced day`() {
+        val show = TvMazeShowDto(id = 1, name = "Shortland Street", image = null).toUpcomingShow(
+            episode(airdate = "2027-01-03", airtime = ""),
+            airsAt = Instant.parse("2027-01-02T09:00:00Z"),
+        )
+
+        assertThat(show.nextEpisode?.time).isNull()
+        assertThat(show.nextEpisode?.date).isEqualTo("03-01")
+    }
+
+    private fun episode(airdate: String, airtime: String) = TvMazeShowEpisodeDto(
+        id = 1,
+        name = "Hello",
+        season = 3,
+        number = 1,
+        airdate = airdate,
+        airtime = airtime,
+        airstamp = null,
+        runtime = null,
+    )
 
     @Test
     fun `show details carry the external ids needed to reach TVMaze`() {
@@ -115,6 +140,7 @@ class ShowMappersTest {
             season = 1,
             number = 2,
             airdate = "2008-01-20",
+            airtime = "22:00",
             airstamp = "2008-01-21T03:00:00+00:00",
             runtime = 60,
         )

@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries.core.data.repository
 
 import az.pekstudios.pekseries.core.data.NotSignedInException
+import az.pekstudios.pekseries.core.data.mapper.airsAt
 import az.pekstudios.pekseries.core.data.mapper.toShow
 import az.pekstudios.pekseries.core.data.mapper.toUpcomingShow
 import az.pekstudios.pekseries.core.data.runCatchingData
@@ -54,17 +55,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
         val shows = loadEach(docs) { id ->
             val show = tvMazeApi.getShowById(id.value, from.cacheRule())
-            val next = tvMazeApi.getShowEpisodes(id.value, from.cacheRule()).firstOrNull { episode ->
-                episode.airstamp?.let { Instant.parse(it).isAfter(now) } == true
-            }
-
-            next?.let {
-                show.toUpcomingShow(
-                    season = it.season,
-                    number = it.number,
-                    episodeName = it.name,
-                    airstamp = Instant.parse(it.airstamp),
-                )
+            tvMazeApi.getShowEpisodes(id.value, from.cacheRule()).firstNotNullOfOrNull { episode ->
+                episode.airsAt?.takeIf { it.isAfter(now) }?.let { show.toUpcomingShow(episode, airsAt = it) }
             }
         }
 

@@ -83,8 +83,9 @@ async function loadEpisodes(window, deps) {
 // /schedule puts the show on `show`, /schedule/web nests it under `_embedded`.
 const showOf = (ep) => ep.show || (ep._embedded && ep._embedded.show);
 
-// No air time in the text: one message goes to every time zone, and about half
-// of the streaming entries have no real time.
+// The airing time is not in the text, because one message goes to every time zone.
+// The app adds it. About half of the streaming episodes have no airtime, and then
+// airstamp is noon on that day, which is not real, so it is left out.
 function messageFor(ep, show) {
     const number = ep.number == null ? "Special" : `E${ep.number}`;
     return {
@@ -93,6 +94,7 @@ function messageFor(ep, show) {
             title: `New episode: ${show.name}`,
             body: `S${ep.season} ${number} - ${ep.name}`,
             showId: String(show.id),
+            ...(ep.airtime && { airTime: ep.airstamp }),
         },
         // Data-only messages are normal priority by default, which Doze defers,
         // sometimes for hours. The app builds the notification itself, so

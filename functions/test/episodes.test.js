@@ -117,6 +117,15 @@ test("the text has no server time and names a special as one", async () => {
     assert.deepEqual(messages.map((m) => m.data.body), ["S1 E2 - Pilot", "S1 Special - Christmas"]);
 });
 
+test("a push carries the airing time only if TVMaze knows it", async () => {
+    const { messages } = await run({
+        tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00", { airtime: "14:30" })] },
+        web: { "2026-12-24": [{ ...webEpisode(2, "2026-12-24T20:00:00+00:00"), airtime: "" }] },
+    });
+    assert.equal(messages[0].data.airTime, "2026-12-24T19:30:00+00:00");
+    assert.equal("airTime" in messages[1].data, false);
+});
+
 test("a rate limited request is tried again", async () => {
     let refused = 0;
     const { sent } = await run({

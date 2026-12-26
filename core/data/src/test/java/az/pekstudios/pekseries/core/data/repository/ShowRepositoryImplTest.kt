@@ -197,6 +197,7 @@ class ShowRepositoryImplTest {
         season = 1,
         number = id,
         airdate = null,
+        airtime = null,
         airstamp = null,
         runtime = null,
     )
