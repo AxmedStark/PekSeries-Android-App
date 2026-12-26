@@ -241,6 +241,11 @@ reads the TVMaze schedules and sends a high-priority data message to the
 country, so only the countries in `TV_COUNTRIES` (`functions/episodes.js`) are
 covered; streaming is worldwide.
 
+A run that can't load every schedule fails before it sends anything, and Google
+repeats it up to five times within the hour. From five minutes after the hour a
+repeat goes ahead without the missing schedules, unless all of them are missing.
+An outage of about 45 minutes or more still loses that hour.
+
 ```bash
 cd functions && npm install
 npm test

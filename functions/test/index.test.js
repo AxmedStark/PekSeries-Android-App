@@ -17,3 +17,17 @@ test("the scheduled function sends through firebase-admin", async () => {
 
     assert.equal(send.mock.callCount(), 1);
 });
+
+test("a failed run is repeated, and the last repeat ends before the next hour", () => {
+    const { scheduleTrigger, timeoutSeconds } = checkNewEpisodes.__endpoint;
+    const { retryCount, minBackoffSeconds, maxBackoffSeconds, maxDoublings } = scheduleTrigger.retryConfig;
+    assert.ok(retryCount >= 3);
+
+    // Google skips the next hourly run if the repeats of this one are not done by then.
+    let end = timeoutSeconds;
+    for (let i = 0; i < retryCount; i++) {
+        const pause = minBackoffSeconds * 2 ** Math.min(i, maxDoublings);
+        end += Math.min(pause, maxBackoffSeconds) + timeoutSeconds;
+    }
+    assert.ok(end < 60 * 60, `the last repeat can end after ${end} s`);
+});

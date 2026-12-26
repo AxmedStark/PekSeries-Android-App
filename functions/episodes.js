@@ -3,6 +3,11 @@ const API = "https://api.tvmaze.com";
 const ATTEMPTS = 3;
 const RETRY_DELAY_MS = 5_000;
 const REQUEST_TIMEOUT_MS = 10_000;
+const SEND_LIMIT_MS = 60_000;
+
+// How long after the hour a run insists on every schedule before it goes ahead
+// without the missing ones.
+const WAIT_FOR_ALL_MS = 5 * 60 * 1000;
 
 // TVMaze lists TV per country and per local date, and assumes the US and today
 // when they are left out. The offsets are the country's earliest and latest
@@ -62,13 +67,20 @@ async function fetchSchedule(url, { fetch, wait }) {
     }
 }
 
-/** Every episode of the window, once each. Throws only if no schedule loaded. */
+/**
+ * Every episode of the window, once each. Throws if a schedule is missing, so
+ * that Google repeats the run. Nothing has been sent at that point, so a repeat
+ * announces nothing twice. Later in the hour it settles for what did load.
+ */
 async function loadEpisodes(window, deps) {
     const urls = scheduleUrls(window);
     const results = await Promise.allSettled(urls.map((url) => fetchSchedule(url, deps)));
     const failed = results.filter((result) => result.status === "rejected");
     failed.forEach(({ reason }) => console.error("TVMaze schedule failed:", reason.message));
-    if (failed.length === urls.length) throw new Error("Every TVMaze schedule failed");
+    const waitForAll = Date.now() - window.end < WAIT_FOR_ALL_MS;
+    if (failed.length === urls.length || (failed.length > 0 && waitForAll)) {
+        throw new Error(`${failed.length} of ${urls.length} TVMaze schedules failed`);
+    }
 
     const byId = new Map();
     for (const ep of results.flatMap((result) => result.value || [])) {
@@ -103,12 +115,31 @@ function messageFor(ep, show) {
     };
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// unref, so that a time limit that is no longer needed does not keep Node running.
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref());
+
+/**
+ * Sends all messages at once. It never throws and gives up on slow ones, because
+ * a run that fails here is repeated and would send the others a second time.
+ */
+async function sendAll(messages, { send, wait }) {
+    let sent = 0;
+    const sending = messages.map(async (message) => {
+        try {
+            await send(message);
+            sent++;
+        } catch (error) {
+            console.error(`Failed to notify ${message.topic}:`, error.message);
+        }
+    });
+    await Promise.race([Promise.all(sending), wait(SEND_LIMIT_MS)]);
+    return sent;
+}
 
 /** Notifies each show's topic about the episodes of the last hour. */
 async function notifyNewEpisodes({ scheduleTime, send, fetch = globalThis.fetch, wait = sleep }) {
     const episodes = await loadEpisodes(windowFor(scheduleTime), { fetch, wait });
-    let sent = 0;
+    const messages = [];
 
     for (const ep of episodes) {
         const show = showOf(ep);
@@ -116,16 +147,11 @@ async function notifyNewEpisodes({ scheduleTime, send, fetch = globalThis.fetch,
             console.warn("Skipping episode with no resolvable show:", ep.id);
             continue;
         }
-        // One bad topic must not drop the remaining notifications of the hour.
-        try {
-            await send(messageFor(ep, show));
-            sent++;
-        } catch (error) {
-            console.error(`Failed to notify show_${show.id}:`, error.message);
-        }
+        messages.push(messageFor(ep, show));
     }
 
-    console.log(`Check complete. Notifications sent: ${sent}`);
+    const sent = await sendAll(messages, { send, wait });
+    console.log(`Check complete. Notifications sent: ${sent} of ${messages.length}`);
     return sent;
 }
 
