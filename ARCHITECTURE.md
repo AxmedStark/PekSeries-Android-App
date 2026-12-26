@@ -218,6 +218,11 @@ Subscriptions are mirrored to FCM topics named `show_{tvMazeId}`. Topics are
 per-install, not per-account, so they are re-synced after every login, left
 before signing out, and the profile toggle subscribes/unsubscribes them all.
 
+Adding or removing a show is two steps, Firestore and then the topic, so it runs
+in the `@ApplicationScope` and not in the ViewModel's: leaving the screen must not
+stop it in between. The screen says what it wants (`setSubscribed`) instead of
+asking for the opposite of what is stored, because the button can be out of date.
+
 ## Deleting an account
 
 `DeleteAccountViewModel` belongs to the app and not to Profile, because the

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 class FakeSubscriptionRepository : SubscriptionRepository {
 
-    /** Emits after a toggle that succeeded, like the real one. */
+    /** Emits after a change that succeeded. */
     override val changes = MutableSharedFlow<Unit>()
 
     /** Answer [LoadFrom.Saved] requests. By default nothing is saved. */
@@ -21,8 +21,8 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var savedIdsResult: PekResult<Set<TvMazeId>> = PekResult.Failure(DataError.Server)
     var savedIsSubscribedResult: PekResult<Boolean> = PekResult.Failure(DataError.Network)
 
-    /** Runs before a toggle; suspend in it to simulate a slow response. */
-    var beforeToggle: suspend () -> Unit = {}
+    /** Runs before a show is added or removed; suspend in it to simulate a slow response. */
+    var beforeSetSubscribed: suspend () -> Unit = {}
 
     /** Runs before the server answers with the subscribed ids. */
     var beforeSubscribedIds: suspend () -> Unit = {}
@@ -36,15 +36,14 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var subscribedTmdbIdsResult: PekResult<Set<TmdbId>> = PekResult.Success(emptySet())
     var idsWithoutTmdbIdResult: PekResult<Set<TvMazeId>> = PekResult.Success(emptySet())
     var isSubscribedResult: PekResult<Boolean> = PekResult.Success(false)
-    var toggleResult: PekResult<Boolean> = PekResult.Success(true)
+    var setSubscribedResult: PekResult<Unit> = PekResult.Success(Unit)
     var topicsResult: PekResult<Unit> = PekResult.Success(Unit)
 
     /** Runs before the TMDB ids are answered; suspend in it to simulate a slow response. */
     var beforeSubscribedTmdbIds: suspend () -> Unit = {}
 
     val savedTmdbIds = mutableMapOf<TvMazeId, TmdbId>()
-    var lastToggle: Pair<TvMazeId, TmdbId>? = null
-    var toggleCount = 0
+    val setSubscribedCalls = mutableListOf<SetSubscribedCall>()
 
     /** Runs before the subscriptions are deleted; suspend in it to simulate a slow response. */
     var beforeDeleteAll: suspend () -> Unit = {}
@@ -84,12 +83,11 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         return PekResult.Success(Unit)
     }
 
-    override suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean> {
-        lastToggle = tvMazeId to tmdbId
-        toggleCount++
-        beforeToggle()
-        if (toggleResult is PekResult.Success) changes.emit(Unit)
-        return toggleResult
+    override suspend fun setSubscribed(tvMazeId: TvMazeId, tmdbId: TmdbId, subscribed: Boolean): PekResult<Unit> {
+        setSubscribedCalls += SetSubscribedCall(tvMazeId, tmdbId, subscribed)
+        beforeSetSubscribed()
+        if (setSubscribedResult is PekResult.Success) changes.emit(Unit)
+        return setSubscribedResult
     }
 
     override suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit> {
@@ -102,4 +100,6 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         deleteAllCallCount++
         return deleteAllResult
     }
+
+    data class SetSubscribedCall(val tvMazeId: TvMazeId, val tmdbId: TmdbId, val subscribed: Boolean)
 }

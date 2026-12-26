@@ -105,7 +105,8 @@ class ProfileViewModelTest {
         assertThat(vm.uiState.value.stats.seriesCount).isEqualTo(2)
     }
 
-    private suspend fun changeSubscription() = subscriptions.toggleSubscription(TvMazeId("2"), TmdbId("2"))
+    private suspend fun changeSubscription() =
+        subscriptions.setSubscribed(TvMazeId("2"), TmdbId("2"), subscribed = true)
 
     private fun givenSavedStats() {
         subscriptions.savedIdsResult = PekResult.Success(setOf(TvMazeId("1")))

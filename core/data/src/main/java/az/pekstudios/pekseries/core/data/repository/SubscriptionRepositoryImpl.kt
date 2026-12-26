@@ -104,36 +104,39 @@ class SubscriptionRepositoryImpl @Inject constructor(
             request.await().exists()
         }
 
-    override suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean> =
-        runCatchingData("toggleSubscription") {
+    override suspend fun setSubscribed(tvMazeId: TvMazeId, tmdbId: TmdbId, subscribed: Boolean): PekResult<Unit> =
+        runCatchingData("setSubscribed") {
             val document = subscriptionsOrThrow().document(tvMazeId.value)
 
-            if (document.get().await().exists()) {
-                document.delete().awaitAndAnnounce()
-                messaging.unsubscribeFromTopic(topicFor(tvMazeId)).await()
-                false
-            } else {
-                document.set(
-                    mapOf(
-                        "showId" to tvMazeId.value,
-                        TMDB_ID to tmdbId.value,
-                        "addedAt" to System.currentTimeMillis(),
-                    ),
-                ).awaitAndAnnounce()
+            val isSubscribed = document.get().await().exists()
+
+            if (subscribed) {
+                if (!isSubscribed) {
+                    document.set(
+                        mapOf(
+                            "showId" to tvMazeId.value,
+                            TMDB_ID to tmdbId.value,
+                            "addedAt" to System.currentTimeMillis(),
+                        ),
+                    ).announceAndAwait()
+                }
                 messaging.subscribeToTopic(topicFor(tvMazeId)).await()
-                true
+            } else {
+                if (isSubscribed) document.delete().announceAndAwait()
+                messaging.unsubscribeFromTopic(topicFor(tvMazeId)).await()
             }
         }
 
     /**
-     * Firestore keeps the change even if nobody waits for the server any more, because the
-     * user has left the screen. So it is announced in that case too.
+     * Firestore has the change in its answers from the start, and offline the server confirms it
+     * much later. So it is announced before that, and again if the server refuses it.
      */
-    private suspend fun Task<Void>.awaitAndAnnounce() {
+    private suspend fun Task<Void>.announceAndAwait() {
+        _changes.tryEmit(Unit)
         try {
             await()
         } finally {
-            _changes.tryEmit(Unit)
+            if (isComplete && !isSuccessful) _changes.tryEmit(Unit)
         }
     }
 
@@ -170,7 +173,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
         val deletion = batch.commit()
 
         val isDone = withTimeoutOrNull(SERVER_TIMEOUT) {
-            deletion.awaitAndAnnounce()
+            deletion.announceAndAwait()
             // An earlier attempt may have timed out, and what it left cannot be sent without the account.
             firestore.waitForPendingWrites().await()
             true

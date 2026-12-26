@@ -194,7 +194,7 @@ class WatchlistViewModelTest {
         val vm = viewModel()
 
         givenServer(PekResult.Success(TestData.shows(3)))
-        repository.toggleSubscription(TvMazeId("3"), TmdbId("3000"))
+        repository.setSubscribed(TvMazeId("3"), TmdbId("3000"), subscribed = true)
 
         assertThat(vm.uiState.value)
             .isEqualTo(WatchlistUiState(TestData.shows(3), TestData.shows(3), isInitialLoading = false))
@@ -206,7 +206,7 @@ class WatchlistViewModelTest {
         val vm = viewModel()
 
         repository.beforeSubscribedShows = { awaitCancellation() }
-        repository.toggleSubscription(TvMazeId("3"), TmdbId("3000"))
+        repository.setSubscribed(TvMazeId("3"), TmdbId("3000"), subscribed = true)
 
         assertThat(vm.uiState.value)
             .isEqualTo(WatchlistUiState(TestData.shows(2), TestData.shows(2), isInitialLoading = false))

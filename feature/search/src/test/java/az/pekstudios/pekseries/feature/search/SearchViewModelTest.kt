@@ -206,5 +206,6 @@ class SearchViewModelTest {
         }
     }
 
-    private suspend fun changeSubscription() = subscriptions.toggleSubscription(TvMazeId("1"), TmdbId("1"))
+    private suspend fun changeSubscription() =
+        subscriptions.setSubscribed(TvMazeId("1"), TmdbId("1"), subscribed = true)
 }

@@ -5,6 +5,11 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.57] - 2026-12-26
+### Fixed
+- **Adding a Show and Leaving Its Page:** Tapping Add or Remove and leaving the page right away no longer stops halfway. The show was sometimes not saved, or was saved without notifications until the next app start.
+- **Show Already Added on Another Phone:** Tapping Add before the page is up to date no longer risks removing a show that was just added on another phone.
+
 ## [1.11.56] - 2026-12-26
 ### Fixed
 - **Notification History after Log Out:** The history belongs to its account. It is hidden after logging out and comes back when the same account signs in again; another account on the phone has its own. Since 1.11.55, logging out deleted it. Deleting the account still deletes its history.

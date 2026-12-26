@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.domain.di.ApplicationScope
 import az.pekstudios.pekseries.core.domain.flatMap
 import az.pekstudios.pekseries.core.domain.getOrDefault
 import az.pekstudios.pekseries.core.domain.getOrNull
@@ -19,6 +20,8 @@ import az.pekstudios.pekseries.core.model.ShowId
 import az.pekstudios.pekseries.core.model.TmdbId
 import az.pekstudios.pekseries.core.model.TvMazeId
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -51,6 +54,7 @@ class DetailViewModel @Inject constructor(
     private val showRepository: ShowRepository,
     private val subscriptionRepository: SubscriptionRepository,
     networkMonitor: NetworkMonitor,
+    @ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState())
@@ -88,20 +92,23 @@ class DetailViewModel @Inject constructor(
     /**
      * The load in flight is awaited first: it may still bring an older answer than
      * this one, or show that the saved answer on the button was out of date.
+     *
+     * Goes on after the user has left the screen: stopped halfway, the show would not
+     * be saved, or it would be saved without its notifications.
      */
     fun toggleSubscription() {
         if (toggleJob?.isActive == true) return
         val wanted = !_uiState.value.isSubscribed
 
-        toggleJob = viewModelScope.launch {
+        toggleJob = applicationScope.launch(Dispatchers.Main.immediate) {
             loadJob?.join()
             val mazeId = currentTvMazeId ?: return@launch
             val tmdbId = currentTmdbId ?: return@launch
             if (_uiState.value.isSubscribed == wanted) return@launch
             _uiState.update { it.copy(error = null) }
 
-            when (val result = subscriptionRepository.toggleSubscription(mazeId, tmdbId)) {
-                is PekResult.Success -> _uiState.update { it.copy(isSubscribed = result.data) }
+            when (val result = subscriptionRepository.setSubscribed(mazeId, tmdbId, wanted)) {
+                is PekResult.Success -> _uiState.update { it.copy(isSubscribed = wanted) }
                 is PekResult.Failure -> _uiState.update { it.copy(error = result.error) }
             }
         }
