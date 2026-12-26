@@ -5,6 +5,13 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.55] - 2026-12-26
+### Added
+- **Delete Account:** Profile has a "Delete account" button under Log Out. After a confirmation and choosing the Google account again, it deletes the subscriptions and the account, and clears the name, photo, settings and notification list on the phone.
+
+### Fixed
+- **Notifications after Log Out:** Logging out ends the notifications of the account on this phone and clears its notification list. Before, both stayed for whoever used the phone next.
+
 ## [1.11.54] - 2026-12-26
 ### Added
 - **Airing Time in Notifications:** A new episode notification ends with the time it airs, on the clock of the phone, such as "S1 E1 - Pilot - 12:00". The small time below it is still when the notification arrived.

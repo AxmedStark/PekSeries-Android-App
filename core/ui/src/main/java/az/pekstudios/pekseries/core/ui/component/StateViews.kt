@@ -31,6 +31,7 @@ internal val DataError.messageId: Int
         is DataError.Unknown -> R.string.error_unknown
         DataError.Auth.InvalidCredentials -> R.string.error_account_not_confirmed
         DataError.Auth.UserDisabled -> R.string.error_account_disabled
+        DataError.Auth.DifferentAccount -> R.string.error_different_account
         DataError.Auth.RequiresRecentLogin -> R.string.error_sign_in_again
         DataError.Auth.TooManyAttempts -> R.string.error_too_many_attempts
         DataError.Auth.GoogleUnavailable -> R.string.error_google_unavailable

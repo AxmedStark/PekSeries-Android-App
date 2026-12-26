@@ -44,7 +44,7 @@ class FakeUserProfileRepository : UserProfileRepository {
         return pushResult
     }
 
-    override suspend fun clearLocalProfile() {
+    override suspend fun clearLocalData() {
         clearCallCount++
     }
 }

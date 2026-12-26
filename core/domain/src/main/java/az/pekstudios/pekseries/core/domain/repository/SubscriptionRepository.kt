@@ -42,12 +42,12 @@ interface SubscriptionRepository {
     /** @return the new subscription state. */
     suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean>
 
-    /** Re-subscribes FCM topics after a login, since topics are per-install. */
-    suspend fun syncTopicsWithFcm(): PekResult<Unit>
-
     /**
      * Subscribes to or unsubscribes from every topic at once, backing the
      * profile screen's push toggle.
      */
     suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit>
+
+    /** Removes every subscription together with its notifications. Needs internet. */
+    suspend fun deleteAll(): PekResult<Unit>
 }

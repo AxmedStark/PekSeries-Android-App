@@ -27,9 +27,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.SocketTimeoutException
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class SubscriptionRepositoryImpl @Inject constructor(
@@ -134,8 +137,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun syncTopicsWithFcm(): PekResult<Unit> = setTopicsEnabled(enabled = true)
-
     /**
      * FCM topic subscriptions live on the install, not the account, so they have
      * to be re-applied after a login and can be dropped wholesale when the user
@@ -156,6 +157,29 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 }
             }.awaitAll()
         }
+    }
+
+    override suspend fun deleteAll(): PekResult<Unit> = runCatchingData("deleteAll") {
+        // From the server, because this phone may not know yet about a show added on another one.
+        val documents = withTimeoutOrNull(SERVER_TIMEOUT) {
+            subscriptionsOrThrow().get(Source.SERVER).await().documents
+        } ?: throw SocketTimeoutException()
+
+        val batch = firestore.batch()
+        documents.forEach { batch.delete(it.reference) }
+        val deletion = batch.commit()
+
+        val isDone = withTimeoutOrNull(SERVER_TIMEOUT) {
+            deletion.awaitAndAnnounce()
+            // An earlier attempt may have timed out, and what it left cannot be sent without the account.
+            firestore.waitForPendingWrites().await()
+            true
+        }
+
+        // Also after a timeout, because Firestore still deletes them as soon as the server answers.
+        // Does not wait: FCM keeps the requests and repeats them until the phone is online.
+        documents.forEach { messaging.unsubscribeFromTopic(topicFor(it.tvMazeId)) }
+        if (isDone == null) throw SocketTimeoutException()
     }
 
     private fun subscriptionsOrThrow() =
@@ -183,13 +207,13 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     private val DocumentSnapshot.tmdbId: TmdbId? get() = getString(TMDB_ID)?.let(::TmdbId)
 
-    private fun topicFor(tvMazeId: TvMazeId) = TOPIC_PREFIX + tvMazeId.value
-
     private companion object {
         const val USERS = "users"
         const val SUBSCRIPTIONS = "subscriptions"
         const val TMDB_ID = "tmdbId"
-        const val TOPIC_PREFIX = "show_"
         const val REQUEST_CHUNK_SIZE = 5
+
+        /** Offline, Firestore waits for the internet instead of failing. */
+        val SERVER_TIMEOUT = 15.seconds
     }
 }

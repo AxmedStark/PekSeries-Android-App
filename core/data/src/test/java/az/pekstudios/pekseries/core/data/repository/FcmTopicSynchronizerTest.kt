@@ -4,9 +4,15 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import az.pekstudios.pekseries.core.datastore.UserPreferencesDataSource
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
+import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeAuthRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.common.truth.Truth.assertThat
+import com.google.firebase.messaging.FirebaseMessaging
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -26,6 +32,7 @@ class FcmTopicSynchronizerTest {
 
     private val auth = FakeAuthRepository()
     private val subscriptions = FakeSubscriptionRepository()
+    private val messaging = mockk<FirebaseMessaging>()
 
     private fun prefs(scope: CoroutineScope) = UserPreferencesDataSource(
         PreferenceDataStoreFactory.create(scope = scope) {
@@ -37,6 +44,7 @@ class FcmTopicSynchronizerTest {
         authRepository = auth,
         subscriptionRepository = subscriptions,
         preferences = prefs(scope),
+        messaging = messaging,
         scope = scope,
     )
 
@@ -65,7 +73,7 @@ class FcmTopicSynchronizerTest {
         val preferences = prefs(backgroundScope)
         preferences.setPushEnabled(false)
 
-        FcmTopicSynchronizer(auth, subscriptions, preferences, backgroundScope).reconcile()
+        FcmTopicSynchronizer(auth, subscriptions, preferences, messaging, backgroundScope).reconcile()
 
         assertThat(subscriptions.topicsEnabledCalls).containsExactly(false)
     }
@@ -110,5 +118,28 @@ class FcmTopicSynchronizerTest {
         sync.start()
 
         assertThat(subscriptions.topicsEnabledCalls).containsExactly(true)
+    }
+
+    /** The phone may be offline, so waiting for the server or FCM would hold up signing out. */
+    @Test
+    fun `leaving ends the saved subscriptions' notifications without waiting for FCM`() =
+        runTest(UnconfinedTestDispatcher()) {
+            subscriptions.savedIdsResult = PekResult.Success(setOf(TvMazeId("10"), TvMazeId("20")))
+            subscriptions.subscribedIdsResult = PekResult.Failure(DataError.Network)
+            every { messaging.unsubscribeFromTopic(any()) } returns TaskCompletionSource<Void>().task
+
+            synchronizer(backgroundScope).leave()
+
+            verify(exactly = 1) { messaging.unsubscribeFromTopic("show_10") }
+            verify(exactly = 1) { messaging.unsubscribeFromTopic("show_20") }
+        }
+
+    @Test
+    fun `leaving without a readable list does not throw`() = runTest(UnconfinedTestDispatcher()) {
+        subscriptions.savedIdsResult = PekResult.Failure(DataError.Unknown())
+
+        synchronizer(backgroundScope).leave()
+
+        verify(exactly = 0) { messaging.unsubscribeFromTopic(any()) }
     }
 }

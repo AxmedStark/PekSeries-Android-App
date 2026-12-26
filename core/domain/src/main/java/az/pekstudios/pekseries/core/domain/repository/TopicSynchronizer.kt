@@ -15,4 +15,11 @@ interface TopicSynchronizer {
 
     /** Re-applies every topic subscription for the signed-in user. */
     suspend fun reconcile()
+
+    /**
+     * Ends the notifications of the account on this phone. To be called before it
+     * signs out, because nobody may read its subscriptions after that.
+     * Works offline: FCM keeps the requests and sends them when the phone is online.
+     */
+    suspend fun leave()
 }

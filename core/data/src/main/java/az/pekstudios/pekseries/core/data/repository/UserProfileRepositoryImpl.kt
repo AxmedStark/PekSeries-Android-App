@@ -1,6 +1,7 @@
 package az.pekstudios.pekseries.core.data.repository
 
 import az.pekstudios.pekseries.core.data.runCatchingData
+import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.datastore.UserPreferencesDataSource
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
@@ -22,6 +23,7 @@ class UserProfileRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth,
     private val preferences: UserPreferencesDataSource,
     private val subscriptionRepository: SubscriptionRepository,
+    private val notificationDao: NotificationDao,
 ) : UserProfileRepository {
 
     /**
@@ -92,8 +94,9 @@ class UserProfileRepositoryImpl @Inject constructor(
         return result
     }
 
-    override suspend fun clearLocalProfile() {
+    override suspend fun clearLocalData() {
         preferences.clear()
+        notificationDao.deleteAllNotifications()
     }
 
     private companion object {

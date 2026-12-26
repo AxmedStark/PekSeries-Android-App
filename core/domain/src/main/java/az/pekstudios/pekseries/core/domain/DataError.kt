@@ -39,6 +39,9 @@ sealed interface DataError {
 
         data object UserDisabled : Auth
 
+        /** The user had to confirm their account, but chose another one. */
+        data object DifferentAccount : Auth
+
         /** Firebase asks for a recent login before this operation. */
         data object RequiresRecentLogin : Auth
 

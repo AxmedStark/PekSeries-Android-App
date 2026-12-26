@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.core.domain.repository
 
+import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import kotlinx.coroutines.flow.Flow
 
@@ -24,4 +25,17 @@ interface AuthRepository {
     suspend fun signInWithGoogle(idToken: String): PekResult<Unit>
 
     suspend fun signOut()
+
+    /**
+     * Firebase deletes an account only shortly after its user has signed in, so
+     * the user has to choose their Google account again before [deleteAccount].
+     * Fails with [DataError.Auth.DifferentAccount] if it is another account.
+     */
+    suspend fun confirmAccount(idToken: String): PekResult<Unit>
+
+    /**
+     * Also signs the user out. Whatever they own has to be deleted before,
+     * because nobody has access to it afterwards.
+     */
+    suspend fun deleteAccount(): PekResult<Unit>
 }

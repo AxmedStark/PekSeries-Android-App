@@ -15,4 +15,8 @@
     <string name="login_title" translatable="false">PekSeries</string>
     <string name="login_subtitle">Sign in to follow your shows</string>
     <string name="login_google">Sign in with Google</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_about">This deletes your account and all your subscriptions. It can\'t be undone.</string>
+    <string name="delete_account_delete">Delete</string>
+    <string name="delete_account_cancel">Cancel</string>
 </resources>

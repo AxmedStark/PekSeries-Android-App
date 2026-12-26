@@ -41,6 +41,7 @@ graph TD
 
     data --> domain
     data --> network
+    data --> database
     data --> datastore
 
     domain --> model
@@ -208,8 +209,23 @@ get functions such as `onNavigateToDetail`. A link's id can be any text, because
 other apps and web pages can send one, and the typed route escapes it.
 
 Subscriptions are mirrored to FCM topics named `show_{tvMazeId}`. Topics are
-per-install, not per-account, so they are re-synced after every login and the
-profile toggle subscribes/unsubscribes them all.
+per-install, not per-account, so they are re-synced after every login, left
+before signing out, and the profile toggle subscribes/unsubscribes them all.
+
+## Deleting an account
+
+`DeleteAccountViewModel` belongs to the app and not to Profile, because the
+screens are gone as soon as the account is. The order matters:
+
+1. The user chooses their Google account again. Firebase deletes an account only
+   shortly after a sign-in, and another account stops everything.
+2. The subscriptions and their topics. Only their owner may delete them, so this
+   cannot wait until the account is gone.
+3. The account.
+4. What the phone keeps: name, photo, settings and the notification list.
+
+A failure stops at its step with the user still signed in, and trying again
+starts from the top.
 
 ## Two APIs
 

@@ -46,7 +46,12 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var lastToggle: Pair<TvMazeId, TmdbId>? = null
     var toggleCount = 0
 
-    var syncTopicsCallCount = 0
+    /** Runs before the subscriptions are deleted; suspend in it to simulate a slow response. */
+    var beforeDeleteAll: suspend () -> Unit = {}
+
+    var deleteAllResult: PekResult<Unit> = PekResult.Success(Unit)
+    var deleteAllCallCount = 0
+
     val topicsEnabledCalls = mutableListOf<Boolean>()
 
     override suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>> {
@@ -87,13 +92,14 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         return toggleResult
     }
 
-    override suspend fun syncTopicsWithFcm(): PekResult<Unit> {
-        syncTopicsCallCount++
-        return topicsResult
-    }
-
     override suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit> {
         topicsEnabledCalls += enabled
         return topicsResult
+    }
+
+    override suspend fun deleteAll(): PekResult<Unit> {
+        beforeDeleteAll()
+        deleteAllCallCount++
+        return deleteAllResult
     }
 }

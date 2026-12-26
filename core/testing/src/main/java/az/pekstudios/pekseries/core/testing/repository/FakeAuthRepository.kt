@@ -27,8 +27,25 @@ class FakeAuthRepository : AuthRepository {
         return googleResult
     }
 
+    var confirmResult: PekResult<Unit> = PekResult.Success(Unit)
+    var deleteResult: PekResult<Unit> = PekResult.Success(Unit)
+
+    val confirmCalls = mutableListOf<String>()
+    var deleteCallCount = 0
+
     override suspend fun signOut() {
         signOutCallCount++
         signedIn.value = false
+    }
+
+    override suspend fun confirmAccount(idToken: String): PekResult<Unit> {
+        confirmCalls += idToken
+        return confirmResult
+    }
+
+    override suspend fun deleteAccount(): PekResult<Unit> {
+        deleteCallCount++
+        if (deleteResult is PekResult.Success) signedIn.value = false
+        return deleteResult
     }
 }

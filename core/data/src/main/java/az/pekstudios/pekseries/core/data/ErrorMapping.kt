@@ -26,7 +26,12 @@ fun Throwable.toDataError(): DataError = when (this) {
 
     is FirebaseAuthRecentLoginRequiredException -> DataError.Auth.RequiresRecentLogin
 
-    is FirebaseAuthInvalidCredentialsException -> DataError.Auth.InvalidCredentials
+    is FirebaseAuthInvalidCredentialsException ->
+        if (errorCode == "ERROR_USER_MISMATCH") {
+            DataError.Auth.DifferentAccount
+        } else {
+            DataError.Auth.InvalidCredentials
+        }
 
     is FirebaseAuthInvalidUserException ->
         if (errorCode == "ERROR_USER_DISABLED") {

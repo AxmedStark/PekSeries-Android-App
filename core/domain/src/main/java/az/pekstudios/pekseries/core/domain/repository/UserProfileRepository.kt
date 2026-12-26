@@ -24,6 +24,9 @@ interface UserProfileRepository {
     /** Also subscribes or unsubscribes every FCM topic, not just the flag. */
     suspend fun setPushEnabled(enabled: Boolean): PekResult<Unit>
 
-    /** Clears local overrides so the next account does not inherit them. */
-    suspend fun clearLocalProfile()
+    /**
+     * Clears what this phone keeps of the account, so the next one does not
+     * inherit it: name, photo, settings and the list of notifications.
+     */
+    suspend fun clearLocalData()
 }

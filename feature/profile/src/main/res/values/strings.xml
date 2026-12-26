@@ -4,6 +4,7 @@
     <string name="profile_version">v%1$s</string>
     <string name="profile_unknown_version">Unknown</string>
     <string name="profile_log_out">Log Out</string>
+    <string name="profile_delete_account">Delete account</string>
     <string name="profile_series">SERIES</string>
     <string name="profile_episodes">EPISODES</string>
     <string name="profile_hours">HOURS</string>
