@@ -46,7 +46,7 @@ async function run(source, { scheduleTime = SCHEDULED, send } = {}) {
         scheduleTime,
         fetch,
         send: send || (async (message) => { messages.push(message); }),
-        wait: async () => {},
+        wait: () => new Promise((resolve) => setImmediate(resolve)),
     });
     return { sent, messages, topics: messages.map((m) => m.topic) };
 }
@@ -135,15 +135,39 @@ test("a rate limited request is tried again", async () => {
     assert.equal(sent, 1);
 });
 
-test("one schedule that stays down does not stop the others", async () => {
-    const { topics } = await run({
-        web: { "2026-12-24": [webEpisode(2, "2026-12-24T19:45:00+00:00")] },
-        failing: (url) => url.pathname === "/schedule",
-    });
+const onlyStreamingWorks = {
+    web: { "2026-12-24": [webEpisode(2, "2026-12-24T19:45:00+00:00")] },
+    failing: (url) => url.pathname === "/schedule",
+};
+
+test("a run with a missing schedule fails before it sends anything", async () => {
+    const send = mock.fn(async () => {});
+    await assert.rejects(run(onlyStreamingWorks, { send }), /TVMaze/);
+    assert.equal(send.mock.callCount(), 0);
+});
+
+test("a repeat of the run announces every episode once", async () => {
+    const delivered = [];
+    const send = async ({ topic }) => { delivered.push(topic); };
+    const source = {
+        ...onlyStreamingWorks,
+        tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")] },
+    };
+    await assert.rejects(run(source, { send }));
+    mock.timers.setTime(new Date("2026-12-24T20:03:00Z").getTime());
+    await run({ ...source, failing: () => false }, { send });
+    assert.deepEqual(delivered, ["show_10", "show_20"]);
+});
+
+test("one schedule that stays down does not hold up the others for long", async () => {
+    mock.timers.setTime(new Date("2026-12-24T20:07:00Z").getTime());
+    const { topics } = await run(onlyStreamingWorks);
     assert.deepEqual(topics, ["show_20"]);
 });
 
-test("the run fails when every schedule is down", async () => {
+test("the run fails for as long as every schedule is down", async () => {
+    await assert.rejects(run({ failing: () => true }), /TVMaze/);
+    mock.timers.setTime(new Date("2026-12-24T20:50:00Z").getTime());
     await assert.rejects(run({ failing: () => true }), /TVMaze/);
 });
 
@@ -153,6 +177,19 @@ test("one failed send does not stop the rest", async () => {
         { tv: { "US 2026-12-24": [1, 2].map((id) => tvEpisode(id, "2026-12-24T19:30:00+00:00")) } },
         { send: async ({ topic }) => {
             if (topic === "show_10") throw new Error("bad topic");
+            delivered.push(topic);
+        } },
+    );
+    assert.equal(sent, 1);
+    assert.deepEqual(delivered, ["show_20"]);
+});
+
+test("a send that hangs neither stops the rest nor fails the run", { timeout: 2_000 }, async () => {
+    const delivered = [];
+    const { sent } = await run(
+        { tv: { "US 2026-12-24": [1, 2].map((id) => tvEpisode(id, "2026-12-24T19:30:00+00:00")) } },
+        { send: async ({ topic }) => {
+            if (topic === "show_10") await new Promise(() => {});
             delivered.push(topic);
         } },
     );

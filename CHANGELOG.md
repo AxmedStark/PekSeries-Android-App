@@ -5,6 +5,11 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.60] - 2026-12-26
+### Fixed
+- **Notifications Lost while TVMaze Is Down:** The push job runs once an hour, and when TVMaze did not answer, the episodes of that hour were never announced. Google now repeats a failed run up to five times within the hour. A missing part of the schedule counts as failed too for the first minutes; before, it was skipped without a word.
+- **One Slow Notification Holding Up the Rest:** The push job sends the notifications of an hour at the same time instead of one after another.
+
 ## [1.11.59] - 2026-12-26
 ### Fixed
 - **Frozen Builds:** A Gradle build no longer hangs forever at 0% CPU when two modules start Hilt's code generator at the same moment. Since the KSP update in 1.11.16 all modules shared one copy of it, and that copy can lock itself up while it loads. Every module has its own copy again, which makes a clean build a few seconds slower.
