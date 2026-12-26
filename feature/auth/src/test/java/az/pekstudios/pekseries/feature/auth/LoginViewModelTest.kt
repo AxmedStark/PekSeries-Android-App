@@ -4,7 +4,7 @@ import android.content.Context
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.testing.repository.FakeAuthRepository
-import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
+import az.pekstudios.pekseries.core.testing.repository.FakeTopicSynchronizer
 import az.pekstudios.pekseries.core.testing.repository.FakeUserProfileRepository
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
@@ -20,24 +20,22 @@ class LoginViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val auth = FakeAuthRepository()
-    private val subscriptions = FakeSubscriptionRepository()
+    private val topics = FakeTopicSynchronizer()
     private val profile = FakeUserProfileRepository()
 
     private val googleAccounts = FakeGoogleAccountPicker()
     private val activity = mockk<Context>()
 
-    private fun viewModel() = LoginViewModel(auth, subscriptions, profile, googleAccounts)
+    private fun viewModel() = LoginViewModel(auth, topics, profile, googleAccounts)
 
-    /** Topics are per-install, so they must be re-applied for the new account. */
     @Test
-    fun `the token of the chosen Google account signs in and re-syncs FCM topics`() = runTest {
+    fun `the token of the chosen Google account signs in`() = runTest {
         googleAccounts.result = PekResult.Success("token-1")
         val vm = viewModel()
 
         vm.signInWithGoogle(activity)
 
         assertThat(auth.googleCalls).containsExactly("token-1")
-        assertThat(subscriptions.syncTopicsCallCount).isEqualTo(1)
         assertThat(vm.uiState.value.isSubmitting).isFalse()
     }
 
@@ -75,7 +73,6 @@ class LoginViewModelTest {
 
         assertThat(vm.uiState.value.error).isEqualTo(DataError.Network)
         assertThat(vm.uiState.value.isSubmitting).isFalse()
-        assertThat(subscriptions.syncTopicsCallCount).isEqualTo(0)
     }
 
     @Test
@@ -121,21 +118,11 @@ class LoginViewModelTest {
     fun `signing out ends the notifications of the account first`() = runTest {
         auth.setSignedIn(true)
         var wasSignedIn = false
-        subscriptions.beforeLeaveTopics = { wasSignedIn = auth.isSignedInNow() }
+        topics.beforeLeave = { wasSignedIn = auth.isSignedInNow() }
 
         viewModel().logout()
 
-        assertThat(subscriptions.leaveTopicsCallCount).isEqualTo(1)
+        assertThat(topics.leaveCallCount).isEqualTo(1)
         assertThat(wasSignedIn).isTrue()
-    }
-
-    @Test
-    fun `signing out works even if the notifications could not be ended`() = runTest {
-        auth.setSignedIn(true)
-        subscriptions.topicsResult = PekResult.Failure(DataError.Network)
-
-        viewModel().logout()
-
-        assertThat(auth.isSignedInNow()).isFalse()
     }
 }

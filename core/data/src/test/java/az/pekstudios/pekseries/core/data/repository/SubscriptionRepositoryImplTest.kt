@@ -221,21 +221,6 @@ class SubscriptionRepositoryImplTest {
         ).isEqualTo(PekResult.Failure(DataError.Network))
     }
 
-    /** The phone may be offline, so waiting for FCM would hold up signing out. */
-    @Test
-    fun `leaving the topics asks neither the server nor waits for FCM`() = runTest {
-        givenSaved("10" to "1000", "20" to null)
-        val fromServer = subscriptions.get()
-        every { subscriptions.get(Source.CACHE) } returns fromServer
-        every { subscriptions.get() } throws AssertionError("asked the server")
-        every { messaging.unsubscribeFromTopic(any()) } returns TaskCompletionSource<Void>().task
-
-        assertThat(repository.leaveTopics()).isEqualTo(PekResult.Success(Unit))
-
-        verify(exactly = 1) { messaging.unsubscribeFromTopic("show_10") }
-        verify(exactly = 1) { messaging.unsubscribeFromTopic("show_20") }
-    }
-
     @Test
     fun `deleting everything removes the subscriptions and then their notifications`() = runTest {
         val deleted = mutableListOf<DocumentReference>()

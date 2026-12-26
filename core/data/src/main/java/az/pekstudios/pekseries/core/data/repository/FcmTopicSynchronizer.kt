@@ -4,8 +4,11 @@ import az.pekstudios.pekseries.core.datastore.UserPreferencesDataSource
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.di.ApplicationScope
 import az.pekstudios.pekseries.core.domain.repository.AuthRepository
+import az.pekstudios.pekseries.core.domain.repository.LoadFrom
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
+import az.pekstudios.pekseries.core.model.TvMazeId
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -30,6 +33,7 @@ class FcmTopicSynchronizer @Inject constructor(
     private val authRepository: AuthRepository,
     private val subscriptionRepository: SubscriptionRepository,
     private val preferences: UserPreferencesDataSource,
+    private val messaging: FirebaseMessaging,
     @ApplicationScope private val scope: CoroutineScope,
 ) : TopicSynchronizer {
 
@@ -62,4 +66,16 @@ class FcmTopicSynchronizer @Inject constructor(
                 Timber.w("FCM topic reconciliation failed: %s", result.error)
         }
     }
+
+    override suspend fun leave() {
+        when (val saved = subscriptionRepository.getSubscribedIds(LoadFrom.Saved)) {
+            // Not awaited, because that would hold up signing out while the phone is offline.
+            is PekResult.Success -> saved.data.forEach { messaging.unsubscribeFromTopic(topicFor(it)) }
+
+            is PekResult.Failure -> Timber.w("Notifications go on after signing out: %s", saved.error)
+        }
+    }
 }
+
+/** The push job sends to these names. */
+internal fun topicFor(tvMazeId: TvMazeId): String = "show_" + tvMazeId.value

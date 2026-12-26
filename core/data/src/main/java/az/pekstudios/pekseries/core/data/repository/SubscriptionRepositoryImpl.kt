@@ -137,8 +137,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun syncTopicsWithFcm(): PekResult<Unit> = setTopicsEnabled(enabled = true)
-
     /**
      * FCM topic subscriptions live on the install, not the account, so they have
      * to be re-applied after a login and can be dropped wholesale when the user
@@ -161,10 +159,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun leaveTopics(): PekResult<Unit> = runCatchingData("leaveTopics") {
-        leaveTopicsOf(subscriptionsOrThrow().get(Source.CACHE).await().documents)
-    }
-
     override suspend fun deleteAll(): PekResult<Unit> = runCatchingData("deleteAll") {
         // From the server, because this phone may not know yet about a show added on another one.
         val documents = withTimeoutOrNull(SERVER_TIMEOUT) {
@@ -183,13 +177,9 @@ class SubscriptionRepositoryImpl @Inject constructor(
         }
 
         // Also after a timeout, because Firestore still deletes them as soon as the server answers.
-        leaveTopicsOf(documents)
-        if (isDone == null) throw SocketTimeoutException()
-    }
-
-    /** Does not wait: FCM keeps the requests and repeats them until the phone is online. */
-    private fun leaveTopicsOf(documents: List<DocumentSnapshot>) {
+        // Does not wait: FCM keeps the requests and repeats them until the phone is online.
         documents.forEach { messaging.unsubscribeFromTopic(topicFor(it.tvMazeId)) }
+        if (isDone == null) throw SocketTimeoutException()
     }
 
     private fun subscriptionsOrThrow() =
@@ -217,13 +207,10 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     private val DocumentSnapshot.tmdbId: TmdbId? get() = getString(TMDB_ID)?.let(::TmdbId)
 
-    private fun topicFor(tvMazeId: TvMazeId) = TOPIC_PREFIX + tvMazeId.value
-
     private companion object {
         const val USERS = "users"
         const val SUBSCRIPTIONS = "subscriptions"
         const val TMDB_ID = "tmdbId"
-        const val TOPIC_PREFIX = "show_"
         const val REQUEST_CHUNK_SIZE = 5
 
         /** Offline, Firestore waits for the internet instead of failing. */
