@@ -79,8 +79,12 @@ conditions:
       evaluationMissingData: EVALUATION_MISSING_DATA_ACTIVE
 POLICY
 
-echo 'Waiting two minutes for the alerts to start, then sending a test ...'
-sleep 120
-gcloud logging write push-alert-test --project "$PROJECT" --severity ERROR --payload-type json \
-  '{"alert": "notifications-lost", "message": "Test of the push job alert, nothing is wrong"}'
-echo "Done. A test email should reach $EMAIL within a few minutes."
+# A new alert misses entries in its first minutes, so the test is repeated. The
+# rate limit above keeps it to one email.
+echo "Sending a test every 3 minutes, for 15 minutes. Press Ctrl+C once the email has reached $EMAIL."
+for _ in 1 2 3 4 5; do
+  sleep 180
+  gcloud logging write push-alert-test --project "$PROJECT" --severity ERROR --payload-type json \
+    '{"alert": "notifications-lost", "message": "Test of the push job alert, nothing is wrong"}'
+done
+echo "Done. If no email came, look at Monitoring > Alerting in the Google Cloud console."
