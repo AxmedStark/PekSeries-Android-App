@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.59] - 2026-12-26
+### Fixed
+- **Frozen Builds:** A Gradle build no longer hangs forever at 0% CPU when two modules start Hilt's code generator at the same moment. Since the KSP update in 1.11.16 all modules shared one copy of it, and that copy can lock itself up while it loads. Every module has its own copy again, which makes a clean build a few seconds slower.
+
 ## [1.11.58] - 2026-12-26
 ### Removed
 - **Push Switch on Profile:** Notifications are what the app is for, so they are always on from the first sign-in. Someone who had turned them off gets them again; Android's own settings can still turn them off.
