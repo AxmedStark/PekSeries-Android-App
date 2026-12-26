@@ -39,6 +39,7 @@ class DeleteAccountViewModelTest {
         assertThat(subscriptions.deleteAllCallCount).isEqualTo(1)
         assertThat(auth.isSignedInNow()).isFalse()
         assertThat(profile.clearCallCount).isEqualTo(1)
+        assertThat(profile.deletedHistories).containsExactly(FakeAuthRepository.USER_ID)
         assertThat(googleAccounts.forgetCount).isEqualTo(1)
         assertThat(state).isEqualTo(DeleteAccountUiState())
     }
@@ -138,6 +139,7 @@ class DeleteAccountViewModelTest {
         assertThat(subscriptions.deleteAllCallCount).isEqualTo(0)
         assertThat(auth.deleteCallCount).isEqualTo(0)
         assertThat(profile.clearCallCount).isEqualTo(0)
+        assertThat(profile.deletedHistories).isEmpty()
         assertThat(googleAccounts.forgetCount).isEqualTo(0)
     }
 }

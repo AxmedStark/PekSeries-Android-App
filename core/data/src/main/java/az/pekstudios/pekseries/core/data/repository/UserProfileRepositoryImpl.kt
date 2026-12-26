@@ -96,7 +96,10 @@ class UserProfileRepositoryImpl @Inject constructor(
 
     override suspend fun clearLocalData() {
         preferences.clear()
-        notificationDao.deleteAllNotifications()
+    }
+
+    override suspend fun deleteNotificationHistory(userId: String) {
+        notificationDao.deleteNotifications(userId)
     }
 
     private companion object {

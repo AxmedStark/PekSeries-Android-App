@@ -8,4 +8,5 @@ android {
 
 dependencies {
     implementation(projects.core.database)
+    implementation(projects.core.domain)
 }

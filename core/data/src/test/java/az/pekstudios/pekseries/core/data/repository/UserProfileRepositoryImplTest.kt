@@ -10,6 +10,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -21,25 +22,40 @@ class UserProfileRepositoryImplTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
-    private val notifications = mockk<NotificationDao> { coEvery { deleteAllNotifications() } returns 2 }
+    private val notifications = mockk<NotificationDao> { coEvery { deleteNotifications(any()) } returns 2 }
 
-    /** Otherwise the next account on this phone would start with the name and notifications of the last one. */
+    /**
+     * Otherwise the next account on this phone would start with the name of the last one.
+     * The notifications stay for when their account signs in again.
+     */
     @Test
-    fun `clearing the phone removes the settings and the list of notifications`() = runTest(
+    fun `clearing the phone removes the settings and keeps the list of notifications`() = runTest(
         UnconfinedTestDispatcher(),
     ) {
-        val preferences = UserPreferencesDataSource(
-            PreferenceDataStoreFactory.create(scope = backgroundScope) {
-                tempFolder.root.resolve("prefs.preferences_pb")
-            },
-        )
+        val preferences = preferences()
         preferences.setDisplayNameOverride("Jane")
         preferences.setPushEnabled(false)
-        val repository = UserProfileRepositoryImpl(mockk(), preferences, FakeSubscriptionRepository(), notifications)
+        val repository = repository(preferences)
 
         repository.clearLocalData()
 
         assertThat(preferences.userPreferences.first()).isEqualTo(UserPreferences())
-        coVerify(exactly = 1) { notifications.deleteAllNotifications() }
+        coVerify(exactly = 0) { notifications.deleteNotifications(any()) }
     }
+
+    @Test
+    fun `the notifications of a deleted account can be removed`() = runTest(UnconfinedTestDispatcher()) {
+        repository(preferences()).deleteNotificationHistory("user-1")
+
+        coVerify(exactly = 1) { notifications.deleteNotifications("user-1") }
+    }
+
+    private fun TestScope.preferences() = UserPreferencesDataSource(
+        PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            tempFolder.root.resolve("prefs.preferences_pb")
+        },
+    )
+
+    private fun repository(preferences: UserPreferencesDataSource) =
+        UserProfileRepositoryImpl(mockk(), preferences, FakeSubscriptionRepository(), notifications)
 }

@@ -12,6 +12,12 @@ interface AuthRepository {
      */
     val isSignedIn: Flow<Boolean>
 
+    /** The id of the signed-in user, `null` if nobody is signed in. Another account has another id. */
+    val userId: Flow<String?>
+
+    /** The same for code that cannot wait. */
+    fun userIdNow(): String?
+
     /**
      * The state that is already known synchronously, used as the initial value
      * of the UI's StateFlow.

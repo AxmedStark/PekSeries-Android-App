@@ -26,7 +26,11 @@ interface UserProfileRepository {
 
     /**
      * Clears what this phone keeps of the account, so the next one does not
-     * inherit it: name, photo, settings and the list of notifications.
+     * inherit it: name, photo and settings. The notifications stay, because they
+     * belong to their account and nobody else sees them.
      */
     suspend fun clearLocalData()
+
+    /** For an account that was deleted, so nobody can sign in to see its notifications again. */
+    suspend fun deleteNotificationHistory(userId: String)
 }

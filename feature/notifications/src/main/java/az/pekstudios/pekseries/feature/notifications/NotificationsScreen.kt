@@ -118,7 +118,13 @@ private fun NotificationItem(notification: NotificationEntity) {
 internal fun NotificationsContentPreview() = PekSeriesTheme {
     NotificationsContent(
         notifications = listOf(
-            NotificationEntity(title = "Severance", body = "S2 E8 is out today", showId = "1", timestamp = 0),
+            NotificationEntity(
+                accountId = "user-1",
+                title = "Severance",
+                body = "S2 E8 is out today",
+                showId = "1",
+                timestamp = 0,
+            ),
         ),
         onBack = {},
         onClear = {},
