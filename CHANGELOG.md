@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.61] - 2026-12-26
+### Added
+- **Email When the Push Job Breaks:** Google sends an email when episodes could not be announced, or when the push job has not finished a run for almost two hours. On 24 December every notification failed for a few hours, and only the log showed it. The alerts start after `setup-push-alert.sh` has run once in Google Cloud Shell.
+
 ## [1.11.60] - 2026-12-26
 ### Fixed
 - **Notifications Lost while TVMaze Is Down:** The push job runs once an hour, and when TVMaze did not answer, the episodes of that hour were never announced. Google now repeats a failed run up to five times within the hour. A missing part of the schedule counts as failed too for the first minutes; before, it was skipped without a word.

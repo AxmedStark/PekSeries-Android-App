@@ -39,6 +39,12 @@ function tvMaze({ tv = {}, web = {}, failing = () => false }) {
     return { fetch, calls };
 }
 
+/** The log lines that make Google send the email. */
+const alerts = () => console.error.mock.calls
+    .map(({ arguments: [line] }) => line)
+    .filter((line) => line.startsWith("{"))
+    .map((line) => JSON.parse(line));
+
 async function run(source, { scheduleTime = SCHEDULED, send } = {}) {
     const messages = [];
     const { fetch } = tvMaze(source);
@@ -195,4 +201,37 @@ test("a send that hangs neither stops the rest nor fails the run", { timeout: 2_
     );
     assert.equal(sent, 1);
     assert.deepEqual(delivered, ["show_20"]);
+});
+
+test("a push that could not be sent raises the alert", async () => {
+    await run(
+        { tv: { "US 2026-12-24": [1, 2].map((id) => tvEpisode(id, "2026-12-24T19:30:00+00:00")) } },
+        { send: async ({ topic }) => { if (topic === "show_10") throw new Error("bad topic"); } },
+    );
+    assert.deepEqual(alerts(), [{
+        severity: "ERROR",
+        alert: "notifications-lost",
+        message: "Notifications lost: 1 of 2 could not be sent",
+    }]);
+});
+
+test("going ahead without a schedule raises the alert", async () => {
+    mock.timers.setTime(new Date("2026-12-24T20:07:00Z").getTime());
+    await run(onlyStreamingWorks);
+    assert.equal(alerts().length, 1);
+    assert.match(alerts()[0].message, /TVMaze schedules failed/);
+});
+
+test("an outage raises the alert only when the last repeat fails too", async () => {
+    for (const [minute, expected] of [["00", 0], ["15", 0], ["38", 0], ["46", 1]]) {
+        mock.timers.setTime(new Date(`2026-12-24T20:${minute}:00Z`).getTime());
+        await assert.rejects(run({ failing: () => true }), /TVMaze/);
+        assert.equal(alerts().length, expected, `at 20:${minute}`);
+    }
+});
+
+test("no alert for a good run or for one that is repeated", async () => {
+    await run({ tv: { "US 2026-12-24": [tvEpisode(1, "2026-12-24T19:30:00+00:00")] } });
+    await assert.rejects(run(onlyStreamingWorks));
+    assert.deepEqual(alerts(), []);
 });
