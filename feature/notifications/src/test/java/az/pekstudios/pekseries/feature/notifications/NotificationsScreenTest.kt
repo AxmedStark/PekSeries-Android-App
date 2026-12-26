@@ -11,8 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.database.NotificationEntity
+import az.pekstudios.pekseries.core.testing.repository.FakeAuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,8 +29,10 @@ class NotificationsScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val auth = FakeAuthRepository().apply { signInAs(ANNA) }
     private val dao = FakeNotificationDao()
-    private val notification = NotificationEntity(title = "Severance", body = "S2 E8 is out", showId = "1")
+    private val notification =
+        NotificationEntity(accountId = ANNA, title = "Severance", body = "S2 E8 is out", showId = "1")
 
     @Test
     fun `the list is not called empty before it was read`() {
@@ -50,6 +55,32 @@ class NotificationsScreenTest {
         compose.onNodeWithText(EMPTY).assertIsDisplayed()
     }
 
+    /** Two people can share a phone. */
+    @Test
+    fun `everyone sees and empties only their own list`() {
+        dao.saved.tryEmit(listOf(notification, notification.copy(accountId = BEN, title = "Silo")))
+        show()
+        compose.onNodeWithText("Severance").assertIsDisplayed()
+        compose.onNodeWithText("Silo").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete all notifications").performClick()
+
+        auth.signInAs(BEN)
+
+        compose.onNodeWithText("Silo").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the list is back when its account signs in again`() {
+        dao.saved.tryEmit(listOf(notification))
+        show()
+
+        auth.signInAs(null)
+        compose.onNodeWithText("Severance").assertDoesNotExist()
+
+        auth.signInAs(ANNA)
+        compose.onNodeWithText("Severance").assertIsDisplayed()
+    }
+
     @Test
     fun `every button has a name for screen readers`() {
         dao.saved.tryEmit(listOf(notification))
@@ -60,24 +91,28 @@ class NotificationsScreenTest {
     }
 
     private fun show() {
-        val viewModel = NotificationsViewModel(dao)
+        val viewModel = NotificationsViewModel(auth, dao)
         compose.setContent { NotificationsScreen(onBack = {}, viewModel = viewModel) }
     }
 
     private class FakeNotificationDao : NotificationDao {
         val saved = MutableSharedFlow<List<NotificationEntity>>(replay = 1)
 
-        override fun getAllNotifications(): Flow<List<NotificationEntity>> = saved
+        override fun getNotifications(accountId: String): Flow<List<NotificationEntity>> =
+            saved.map { all -> all.filter { it.accountId == accountId } }
 
         override suspend fun insertNotification(notification: NotificationEntity) = 1L
 
-        override suspend fun deleteAllNotifications(): Int {
-            saved.emit(emptyList())
-            return 1
+        override suspend fun deleteNotifications(accountId: String): Int {
+            val (deleted, kept) = saved.first().partition { it.accountId == accountId }
+            saved.emit(kept)
+            return deleted.size
         }
     }
 
     private companion object {
         const val EMPTY = "No notifications yet"
+        const val ANNA = "user-anna"
+        const val BEN = "user-ben"
     }
 }

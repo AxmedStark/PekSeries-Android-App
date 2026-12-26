@@ -113,6 +113,16 @@ class LoginViewModelTest {
         assertThat(profile.clearCallCount).isEqualTo(1)
     }
 
+    /** The list comes back when the same account signs in again. */
+    @Test
+    fun `signing out keeps the notification history`() = runTest {
+        auth.setSignedIn(true)
+
+        viewModel().logout()
+
+        assertThat(profile.deletedHistories).isEmpty()
+    }
+
     /** After signing out nobody may read the subscriptions, so it would be too late. */
     @Test
     fun `signing out ends the notifications of the account first`() = runTest {

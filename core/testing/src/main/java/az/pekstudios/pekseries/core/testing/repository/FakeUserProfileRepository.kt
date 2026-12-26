@@ -47,4 +47,10 @@ class FakeUserProfileRepository : UserProfileRepository {
     override suspend fun clearLocalData() {
         clearCallCount++
     }
+
+    val deletedHistories = mutableListOf<String>()
+
+    override suspend fun deleteNotificationHistory(userId: String) {
+        deletedHistories += userId
+    }
 }

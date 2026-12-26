@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
-import az.pekstudios.pekseries.core.database.NotificationDao
-import az.pekstudios.pekseries.core.database.NotificationEntity
 import az.pekstudios.pekseries.core.domain.di.ApplicationScope
 import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
 import az.pekstudios.pekseries.core.model.TvMazeId
@@ -27,7 +25,7 @@ import kotlin.random.Random
 class PekFirebaseMessagingService : FirebaseMessagingService() {
 
     @Inject
-    lateinit var notificationDao: NotificationDao
+    internal lateinit var notificationHistory: NotificationHistory
 
     @Inject
     lateinit var topicSynchronizer: TopicSynchronizer
@@ -48,15 +46,9 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
         // be torn down as soon as it returns. Blocking here guarantees the write
         // lands; the previous CoroutineScope(Dispatchers.IO) was unscoped and
         // could be killed mid-insert.
-        runBlocking {
-            runCatching {
-                notificationDao.insertNotification(
-                    NotificationEntity(title = title, body = body, showId = showId?.value),
-                )
-            }.onFailure { Timber.e(it, "Failed to persist notification") }
-        }
+        val isWanted = runBlocking { notificationHistory.add(title, body, showId) }
 
-        showNotification(title, body, showId)
+        if (isWanted) showNotification(title, body, showId)
     }
 
     /**

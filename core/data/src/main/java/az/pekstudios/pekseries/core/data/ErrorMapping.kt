@@ -46,6 +46,8 @@ fun Throwable.toDataError(): DataError = when (this) {
 
     is NotSignedInException -> DataError.Unauthenticated
 
+    is DifferentAccountException -> DataError.Auth.DifferentAccount
+
     is SocketTimeoutException, is IOException -> DataError.Network
 
     is FirebaseFirestoreException -> when (code) {

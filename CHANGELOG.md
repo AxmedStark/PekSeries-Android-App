@@ -5,6 +5,12 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.56] - 2026-12-26
+### Fixed
+- **Notification History after Log Out:** The history belongs to its account. It is hidden after logging out and comes back when the same account signs in again; another account on the phone has its own. Since 1.11.55, logging out deleted it. Deleting the account still deletes its history.
+- **Notifications while Logged Out:** A notification that was already on its way when someone logged out is not shown any more.
+- **Another Account in Delete Account:** Choosing another Google account by mistake no longer creates a new user in Firebase. The app compares the accounts before it asks Firebase.
+
 ## [1.11.55] - 2026-12-26
 ### Added
 - **Delete Account:** Profile has a "Delete account" button under Log Out. After a confirmation and choosing the Google account again, it deletes the subscriptions and the account, and clears the name, photo, settings and notification list on the phone.

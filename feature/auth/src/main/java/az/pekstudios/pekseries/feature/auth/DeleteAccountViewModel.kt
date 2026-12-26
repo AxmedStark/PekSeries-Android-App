@@ -48,6 +48,9 @@ class DeleteAccountViewModel @Inject constructor(
         if (_uiState.value.isDeleting) return
         _uiState.value = DeleteAccountUiState(isOpen = true, isDeleting = true)
 
+        // Asked for now, because nobody is signed in once the account is gone.
+        val userId = authRepository.userIdNow()
+
         viewModelScope.launch {
             val result = googleAccountPicker.pickIdToken(activityContext).flatMap { idToken ->
                 // No token means that the user closed the picker, so nothing is deleted.
@@ -56,7 +59,7 @@ class DeleteAccountViewModel @Inject constructor(
 
             when (result) {
                 is PekResult.Failure -> _uiState.value = DeleteAccountUiState(isOpen = true, error = result.error)
-                is PekResult.Success -> if (result.data) clearPhone() else open()
+                is PekResult.Success -> if (result.data) clearPhone(userId) else open()
             }
         }
     }
@@ -66,8 +69,9 @@ class DeleteAccountViewModel @Inject constructor(
         .flatMap { subscriptionRepository.deleteAll() }
         .flatMap { authRepository.deleteAccount() }
 
-    private suspend fun clearPhone() {
+    private suspend fun clearPhone(deletedUserId: String?) {
         userProfileRepository.clearLocalData()
+        deletedUserId?.let { userProfileRepository.deleteNotificationHistory(it) }
         _uiState.value = DeleteAccountUiState()
 
         // Last, because it can take a moment and the login screen is already up.

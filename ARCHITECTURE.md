@@ -43,6 +43,7 @@ graph TD
     data --> network
     data --> database
     data --> datastore
+    database --> domain
 
     domain --> model
     ui --> domain
@@ -183,7 +184,7 @@ sequenceDiagram
     App->>App: onNewIntent → navigate to detail
 ```
 
-Three things to know:
+Five things to know:
 
 **Messages are data-only.** There is no `notification` block, so FCM never
 auto-displays anything and `onMessageReceived` always runs. The app builds the
@@ -208,6 +209,11 @@ dropped. A link tapped while signed out is held and honoured after login.
 get functions such as `onNavigateToDetail`. A link's id can be any text, because
 other apps and web pages can send one, and the typed route escapes it.
 
+**The history belongs to an account.** Each row in Room has the id of the user
+who was signed in when the message arrived, and the screen shows only theirs. It
+stays on the phone after logging out and is back after signing in again. A message
+that arrives while nobody is signed in is neither kept nor shown.
+
 Subscriptions are mirrored to FCM topics named `show_{tvMazeId}`. Topics are
 per-install, not per-account, so they are re-synced after every login, left
 before signing out, and the profile toggle subscribes/unsubscribes them all.
@@ -218,11 +224,14 @@ before signing out, and the profile toggle subscribes/unsubscribes them all.
 screens are gone as soon as the account is. The order matters:
 
 1. The user chooses their Google account again. Firebase deletes an account only
-   shortly after a sign-in, and another account stops everything.
+   shortly after a sign-in, and another account stops everything. The app compares
+   the Google ids itself: Firebase does too, but creates a user for the other
+   account before it does.
 2. The subscriptions and their topics. Only their owner may delete them, so this
    cannot wait until the account is gone.
 3. The account.
-4. What the phone keeps: name, photo, settings and the notification list.
+4. What the phone keeps: name, photo, settings and the notification history. Logging
+   out clears the same, except for the history.
 
 A failure stops at its step with the user still signed in, and trying again
 starts from the top.

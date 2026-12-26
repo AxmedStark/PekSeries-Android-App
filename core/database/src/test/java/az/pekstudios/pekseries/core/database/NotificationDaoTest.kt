@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -40,7 +41,7 @@ class NotificationDaoTest {
         dao.insertNotification(entity(title = "older", timestamp = 1_000))
         dao.insertNotification(entity(title = "newer", timestamp = 2_000))
 
-        dao.getAllNotifications().test {
+        dao.getNotifications(ANNA).test {
             val titles = awaitItem().map { it.title }
             assertThat(titles).containsExactly("newer", "older").inOrder()
             cancelAndIgnoreRemainingEvents()
@@ -49,7 +50,7 @@ class NotificationDaoTest {
 
     @Test
     fun `the flow emits again when a notification arrives`() = runTest {
-        dao.getAllNotifications().test {
+        dao.getNotifications(ANNA).test {
             assertThat(awaitItem()).isEmpty()
 
             dao.insertNotification(entity(title = "incoming"))
@@ -60,14 +61,25 @@ class NotificationDaoTest {
     }
 
     @Test
-    fun `clearing removes every row`() = runTest {
-        dao.insertNotification(entity(title = "a"))
-        dao.insertNotification(entity(title = "b"))
+    fun `an account sees only its own notifications`() = runTest {
+        dao.insertNotification(entity(title = "for Anna", accountId = ANNA))
+        dao.insertNotification(entity(title = "for Ben", accountId = BEN))
 
-        val deleted = dao.deleteAllNotifications()
+        assertThat(dao.getNotifications(ANNA).first().map { it.title }).containsExactly("for Anna")
+        assertThat(dao.getNotifications(BEN).first().map { it.title }).containsExactly("for Ben")
+    }
+
+    @Test
+    fun `clearing removes every row of the account and no other`() = runTest {
+        dao.insertNotification(entity(title = "a", accountId = ANNA))
+        dao.insertNotification(entity(title = "b", accountId = ANNA))
+        dao.insertNotification(entity(title = "c", accountId = BEN))
+
+        val deleted = dao.deleteNotifications(ANNA)
 
         assertThat(deleted).isEqualTo(2)
-        dao.getAllNotifications().test {
+        assertThat(dao.getNotifications(BEN).first()).hasSize(1)
+        dao.getNotifications(ANNA).test {
             assertThat(awaitItem()).isEmpty()
             cancelAndIgnoreRemainingEvents()
         }
@@ -79,7 +91,7 @@ class NotificationDaoTest {
         dao.insertNotification(entity(title = "with", showId = "42"))
         dao.insertNotification(entity(title = "without", showId = null))
 
-        dao.getAllNotifications().test {
+        dao.getNotifications(ANNA).test {
             val byTitle = awaitItem().associateBy { it.title }
             assertThat(byTitle.getValue("with").showId).isEqualTo("42")
             assertThat(byTitle.getValue("without").showId).isNull()
@@ -87,11 +99,21 @@ class NotificationDaoTest {
         }
     }
 
-    private fun entity(title: String, showId: String? = null, timestamp: Long = System.currentTimeMillis()) =
-        NotificationEntity(
-            title = title,
-            body = "body",
-            showId = showId,
-            timestamp = timestamp,
-        )
+    private fun entity(
+        title: String,
+        accountId: String = ANNA,
+        showId: String? = null,
+        timestamp: Long = System.currentTimeMillis(),
+    ) = NotificationEntity(
+        accountId = accountId,
+        title = title,
+        body = "body",
+        showId = showId,
+        timestamp = timestamp,
+    )
+
+    private companion object {
+        const val ANNA = "user-anna"
+        const val BEN = "user-ben"
+    }
 }
