@@ -66,6 +66,9 @@ class ComponentPicturesTest {
     @Test
     fun `update failed`() = compare("update-failed") { UpdateFailedLabelPreview() }
 
+    @Test
+    fun `notification block`() = compare("notification-block") { NotificationBlockCardPreview() }
+
     private fun compare(name: String, content: @Composable () -> Unit) =
         captureRoboImage("src/test/pictures/$name.png") { content() }
 }

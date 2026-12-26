@@ -1,5 +1,7 @@
 package az.pekstudios.pekseries.feature.home
 
+import android.app.NotificationManager
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
@@ -20,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -72,6 +76,17 @@ class HomeScreenTest {
         compose.onNodeWithText("Airing Now").assertIsNotSelected()
         compose.onNodeWithContentDescription("Filters").performClick()
         compose.onNodeWithText("Comedy").assertIsDisplayed()
+    }
+
+    /** Most people never open the settings, so this is where they find out. */
+    @Test
+    fun `it says that Android blocks the notifications`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+
+        show()
+
+        compose.onNodeWithText("Notifications are off").assertIsDisplayed()
     }
 
     private fun show() {

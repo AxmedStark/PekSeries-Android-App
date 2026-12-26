@@ -4,7 +4,6 @@ import az.pekstudios.pekseries.core.data.runCatchingData
 import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.datastore.UserPreferencesDataSource
 import az.pekstudios.pekseries.core.domain.PekResult
-import az.pekstudios.pekseries.core.domain.repository.SubscriptionRepository
 import az.pekstudios.pekseries.core.domain.repository.UserProfileRepository
 import az.pekstudios.pekseries.core.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
@@ -22,7 +21,6 @@ import javax.inject.Singleton
 class UserProfileRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth,
     private val preferences: UserPreferencesDataSource,
-    private val subscriptionRepository: SubscriptionRepository,
     private val notificationDao: NotificationDao,
 ) : UserProfileRepository {
 
@@ -44,7 +42,6 @@ class UserProfileRepositoryImpl @Inject constructor(
                     ?: user?.displayName.orEmpty().ifBlank { DEFAULT_NAME },
                 email = user?.email.orEmpty(),
                 photoUrl = prefs.photoUriOverride ?: user?.photoUrl?.toString(),
-                pushEnabled = prefs.pushEnabled,
                 isSignedIn = user != null,
                 hasCustomDisplayName = prefs.displayNameOverride != null,
                 hasCustomPhoto = prefs.photoUriOverride != null,
@@ -66,32 +63,6 @@ class UserProfileRepositoryImpl @Inject constructor(
 
     override suspend fun updatePhotoUri(uri: String?): PekResult<Unit> = runCatchingData("updatePhotoUri") {
         preferences.setPhotoUriOverride(uri)
-    }
-
-    /**
-     * The toggle previously only wrote a SharedPreferences boolean that nothing
-     * ever read, so turning notifications off changed nothing. Since delivery is
-     * driven by FCM topics, the toggle has to subscribe/unsubscribe them.
-     *
-     * Writes the preference first, then reconciles FCM topics.
-     *
-     * The order matters for responsiveness: the switch renders from the
-     * preferences Flow, so a local write moves it instantly, whereas
-     * reconciling topics means a Firestore read plus one FCM round trip per
-     * subscribed show and can take seconds. Doing that first made the toggle
-     * appear frozen on every tap.
-     *
-     * If reconciliation fails the preference is rolled back, so the switch
-     * cannot sit on "off" while the topics are still subscribed.
-     */
-    override suspend fun setPushEnabled(enabled: Boolean): PekResult<Unit> {
-        preferences.setPushEnabled(enabled)
-
-        val result = subscriptionRepository.setTopicsEnabled(enabled)
-        if (result is PekResult.Failure) {
-            preferences.setPushEnabled(!enabled)
-        }
-        return result
     }
 
     override suspend fun clearLocalData() {

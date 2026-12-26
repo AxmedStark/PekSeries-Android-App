@@ -13,11 +13,9 @@ class FakeUserProfileRepository : UserProfileRepository {
 
     var updateNameResult: PekResult<Unit> = PekResult.Success(Unit)
     var updatePhotoResult: PekResult<Unit> = PekResult.Success(Unit)
-    var pushResult: PekResult<Unit> = PekResult.Success(Unit)
 
     val displayNameUpdates = mutableListOf<String?>()
     val photoUpdates = mutableListOf<String?>()
-    val pushToggles = mutableListOf<Boolean>()
     var clearCallCount = 0
 
     override suspend fun updateDisplayName(name: String?): PekResult<Unit> {
@@ -34,14 +32,6 @@ class FakeUserProfileRepository : UserProfileRepository {
     override suspend fun updatePhotoUri(uri: String?): PekResult<Unit> {
         photoUpdates += uri
         return updatePhotoResult
-    }
-
-    override suspend fun setPushEnabled(enabled: Boolean): PekResult<Unit> {
-        pushToggles += enabled
-        if (pushResult is PekResult.Success) {
-            profileFlow.value = profileFlow.value.copy(pushEnabled = enabled)
-        }
-        return pushResult
     }
 
     override suspend fun clearLocalData() {

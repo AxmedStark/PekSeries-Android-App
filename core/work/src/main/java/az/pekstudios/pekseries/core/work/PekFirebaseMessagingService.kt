@@ -7,15 +7,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
-import az.pekstudios.pekseries.core.domain.di.ApplicationScope
-import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
 import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.ui.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import javax.inject.Inject
@@ -28,11 +24,7 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
     internal lateinit var notificationHistory: NotificationHistory
 
     @Inject
-    lateinit var topicSynchronizer: TopicSynchronizer
-
-    @Inject
-    @ApplicationScope
-    lateinit var applicationScope: CoroutineScope
+    internal lateinit var topicSync: TopicSyncScheduler
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
@@ -55,15 +47,13 @@ class PekFirebaseMessagingService : FirebaseMessagingService() {
      * A new registration token starts with no topic subscriptions, and FCM does
      * not carry the old ones over, so every topic has to be re-applied.
      *
-     * This previously only logged, which is why a reinstall silently ended all
-     * push delivery until the user happened to sign in again.
+     * Blocks like [onMessageReceived], until Android has the request. From then
+     * on it does not matter whether the process lives.
      */
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         Timber.i("FCM token rotated; re-subscribing topics")
-
-        // Application-scoped: reconciliation outlives this callback.
-        applicationScope.launch { topicSynchronizer.reconcile() }
+        runBlocking { topicSync.syncNow() }
     }
 
     private fun showNotification(title: String, message: String, showId: TvMazeId?) {

@@ -25,12 +25,11 @@ class UserPreferencesDataSourceTest {
     )
 
     @Test
-    fun `defaults to no overrides and push enabled`() = runTest(UnconfinedTestDispatcher()) {
+    fun `defaults to no overrides`() = runTest(UnconfinedTestDispatcher()) {
         val prefs = dataSource(backgroundScope).userPreferences.first()
 
         assertThat(prefs.displayNameOverride).isNull()
         assertThat(prefs.photoUriOverride).isNull()
-        assertThat(prefs.pushEnabled).isTrue()
     }
 
     @Test
@@ -66,27 +65,16 @@ class UserPreferencesDataSourceTest {
     }
 
     @Test
-    fun `the push flag round-trips`() = runTest(UnconfinedTestDispatcher()) {
-        val source = dataSource(backgroundScope)
-
-        source.setPushEnabled(false)
-
-        assertThat(source.userPreferences.first().pushEnabled).isFalse()
-    }
-
-    @Test
     fun `clear removes every override and restores defaults`() = runTest(UnconfinedTestDispatcher()) {
         val source = dataSource(backgroundScope)
         source.setDisplayNameOverride("Ahmed")
         source.setPhotoUriOverride("content://photo/1")
-        source.setPushEnabled(false)
 
         source.clear()
 
         val prefs = source.userPreferences.first()
         assertThat(prefs.displayNameOverride).isNull()
         assertThat(prefs.photoUriOverride).isNull()
-        assertThat(prefs.pushEnabled).isTrue()
     }
 
     @Test

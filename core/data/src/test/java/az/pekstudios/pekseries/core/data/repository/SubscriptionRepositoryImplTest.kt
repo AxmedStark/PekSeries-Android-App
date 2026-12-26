@@ -30,12 +30,14 @@ import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubscriptionRepositoryImplTest {
@@ -70,15 +72,50 @@ class SubscriptionRepositoryImplTest {
     fun `a push topic is named after the bare TVMaze id`() = runTest {
         val document = givenDocument("10", exists = false)
         every { document.set(any()) } returns Tasks.forResult(null)
-        givenSaved("20" to "2000")
+        givenOnServer("20")
 
         assertThat(add("10")).isEqualTo(PekResult.Success(Unit))
-        assertThat(repository.setTopicsEnabled(enabled = true)).isEqualTo(PekResult.Success(Unit))
+        assertThat(repository.syncTopics()).isEqualTo(PekResult.Success(Unit))
 
         verifyOrder {
             messaging.subscribeToTopic("show_10")
             messaging.subscribeToTopic("show_20")
         }
+    }
+
+    /** Offline, Firestore answers with an empty list on a new phone, and that looked like a success. */
+    @Test
+    fun `topics are not up to date if the server did not answer`() = runTest {
+        givenOnServer("10")
+        every { subscriptions.get(Source.SERVER) } returns TaskCompletionSource<QuerySnapshot>().task
+
+        assertThat(repository.syncTopics()).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
+    /** FCM repeats a request for hours before it gives up. */
+    @Test
+    fun `topics are not up to date if FCM did not confirm all of them`() = runTest {
+        givenOnServer("10", "20")
+        every { messaging.subscribeToTopic("show_20") } returns TaskCompletionSource<Void>().task
+
+        assertThat(repository.syncTopics()).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
+    /** FCM takes one request at a time. */
+    @Test
+    fun `a long list has enough time`() = runTest {
+        givenOnServer(*Array(200) { "$it" })
+        val confirmations = mutableListOf<TaskCompletionSource<Void>>()
+        every { messaging.subscribeToTopic(any()) } answers {
+            TaskCompletionSource<Void>().also { confirmations += it }.task
+        }
+        backgroundScope.launch {
+            delay(1.minutes)
+            confirmations.forEach { it.setResult(null) }
+        }
+
+        assertThat(repository.syncTopics()).isEqualTo(PekResult.Success(Unit))
+        assertThat(confirmations).hasSize(200)
     }
 
     @Test

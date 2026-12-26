@@ -28,7 +28,6 @@ data class ProfileUiState(
     val isLoadingStats: Boolean = true,
     val isEditingProfile: Boolean = false,
     val isSavingProfile: Boolean = false,
-    val isTogglingPush: Boolean = false,
     val error: DataError? = null,
 )
 
@@ -116,24 +115,6 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             val result = userProfileRepository.updatePhotoUri(uri)
             _uiState.update { it.copy(error = (result as? PekResult.Failure)?.error) }
-        }
-    }
-
-    /**
-     * The switch is deliberately never disabled. The preference is written
-     * locally first, so it flips immediately; topic reconciliation continues in
-     * the background and only reports if it fails.
-     */
-    fun setPushEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isTogglingPush = true) }
-            val result = userProfileRepository.setPushEnabled(enabled)
-            _uiState.update {
-                it.copy(
-                    isTogglingPush = false,
-                    error = (result as? PekResult.Failure)?.error,
-                )
-            }
         }
     }
 

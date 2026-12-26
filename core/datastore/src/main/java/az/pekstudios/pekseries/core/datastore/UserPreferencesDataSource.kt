@@ -2,7 +2,6 @@ package az.pekstudios.pekseries.core.datastore
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -19,7 +18,6 @@ class UserPreferencesDataSource @Inject constructor(private val dataStore: DataS
     private object Keys {
         val DISPLAY_NAME = stringPreferencesKey("display_name_override")
         val PHOTO_URI = stringPreferencesKey("photo_uri_override")
-        val PUSH_ENABLED = booleanPreferencesKey("push_enabled")
     }
 
     val userPreferences: Flow<UserPreferences> = dataStore.data
@@ -38,7 +36,6 @@ class UserPreferencesDataSource @Inject constructor(private val dataStore: DataS
             UserPreferences(
                 displayNameOverride = prefs[Keys.DISPLAY_NAME]?.takeIf(String::isNotBlank),
                 photoUriOverride = prefs[Keys.PHOTO_URI]?.takeIf(String::isNotBlank),
-                pushEnabled = prefs[Keys.PUSH_ENABLED] ?: true,
             )
         }
 
@@ -52,12 +49,6 @@ class UserPreferencesDataSource @Inject constructor(private val dataStore: DataS
     suspend fun setPhotoUriOverride(uri: String?) {
         dataStore.edit { prefs ->
             if (uri.isNullOrBlank()) prefs.remove(Keys.PHOTO_URI) else prefs[Keys.PHOTO_URI] = uri
-        }
-    }
-
-    suspend fun setPushEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.PUSH_ENABLED] = enabled
         }
     }
 

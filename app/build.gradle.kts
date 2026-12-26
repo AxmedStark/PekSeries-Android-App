@@ -13,6 +13,9 @@ plugins {
 android {
     namespace = "az.pekstudios.pekseries"
 
+    // With the merged manifest, so that a test can check it.
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     buildTypes {
         // Only release.yml turns this on. Any other minified build only checks or
         // measures, often with the placeholder Firebase config, and must not upload.
@@ -45,6 +48,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material.icons.extended)
 

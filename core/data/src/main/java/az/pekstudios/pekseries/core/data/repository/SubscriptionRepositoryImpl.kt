@@ -32,6 +32,7 @@ import java.net.SocketTimeoutException
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 @Singleton
@@ -140,33 +141,14 @@ class SubscriptionRepositoryImpl @Inject constructor(
         }
     }
 
-    /**
-     * FCM topic subscriptions live on the install, not the account, so they have
-     * to be re-applied after a login and can be dropped wholesale when the user
-     * turns notifications off.
-     */
-    override suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit> = runCatchingData("setTopicsEnabled") {
-        val ids = subscriptionsOrThrow().get().await().map { it.tvMazeId }
+    override suspend fun syncTopics(): PekResult<Unit> = runCatchingData("syncTopics") {
+        val requests = documentsFromServer().map { messaging.subscribeToTopic(topicFor(it.tvMazeId)) }
 
-        coroutineScope {
-            ids.map { id ->
-                async {
-                    val topic = topicFor(id)
-                    if (enabled) {
-                        messaging.subscribeToTopic(topic).await()
-                    } else {
-                        messaging.unsubscribeFromTopic(topic).await()
-                    }
-                }
-            }.awaitAll()
-        }
+        withTimeoutOrNull(TOPICS_TIMEOUT) { requests.forEach { it.await() } } ?: throw SocketTimeoutException()
     }
 
     override suspend fun deleteAll(): PekResult<Unit> = runCatchingData("deleteAll") {
-        // From the server, because this phone may not know yet about a show added on another one.
-        val documents = withTimeoutOrNull(SERVER_TIMEOUT) {
-            subscriptionsOrThrow().get(Source.SERVER).await().documents
-        } ?: throw SocketTimeoutException()
+        val documents = documentsFromServer()
 
         val batch = firestore.batch()
         documents.forEach { batch.delete(it.reference) }
@@ -184,6 +166,14 @@ class SubscriptionRepositoryImpl @Inject constructor(
         documents.forEach { messaging.unsubscribeFromTopic(topicFor(it.tvMazeId)) }
         if (isDone == null) throw SocketTimeoutException()
     }
+
+    /**
+     * This phone may not know yet about a show added on another one. A new phone knows none,
+     * and offline Firestore would answer with that empty list.
+     */
+    private suspend fun documentsFromServer(): List<DocumentSnapshot> = withTimeoutOrNull(SERVER_TIMEOUT) {
+        subscriptionsOrThrow().get(Source.SERVER).await().documents
+    } ?: throw SocketTimeoutException()
 
     private fun subscriptionsOrThrow() =
         firestore.collection(USERS).document(currentUserIdOrThrow()).collection(SUBSCRIPTIONS)
@@ -218,5 +208,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
         /** Offline, Firestore waits for the internet instead of failing. */
         val SERVER_TIMEOUT = 15.seconds
+
+        /** FCM takes one request at a time. Android stops the work that waits for them after 10 minutes. */
+        val TOPICS_TIMEOUT = 5.minutes
     }
 }

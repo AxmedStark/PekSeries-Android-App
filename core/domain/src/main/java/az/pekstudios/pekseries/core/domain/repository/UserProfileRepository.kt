@@ -21,13 +21,10 @@ interface UserProfileRepository {
 
     suspend fun updatePhotoUri(uri: String?): PekResult<Unit>
 
-    /** Also subscribes or unsubscribes every FCM topic, not just the flag. */
-    suspend fun setPushEnabled(enabled: Boolean): PekResult<Unit>
-
     /**
      * Clears what this phone keeps of the account, so the next one does not
-     * inherit it: name, photo and settings. The notifications stay, because they
-     * belong to their account and nobody else sees them.
+     * inherit it: name and photo. The notifications stay, because they belong to
+     * their account and nobody else sees them.
      */
     suspend fun clearLocalData()
 
