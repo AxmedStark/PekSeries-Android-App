@@ -300,7 +300,8 @@ class HomeViewModelTest {
         assertThat(vm.uiState.value).isEqualTo(HomeUiState.Success(fresh))
     }
 
-    private suspend fun changeSubscription() = subscriptions.toggleSubscription(TvMazeId("1"), TmdbId("1"))
+    private suspend fun changeSubscription() =
+        subscriptions.setSubscribed(TvMazeId("1"), TmdbId("1"), subscribed = true)
 
     private val saved = listOf(TestData.show(title = "Saved"))
     private val fresh = listOf(TestData.show(title = "Fresh"))

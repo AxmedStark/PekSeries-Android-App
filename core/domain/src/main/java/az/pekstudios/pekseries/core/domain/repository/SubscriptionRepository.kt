@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.Flow
  */
 interface SubscriptionRepository {
 
-    /** Emits after a subscription was added or removed, so a list of them knows when it is old. */
+    /**
+     * Emits when a subscription was added or removed, so a list of them knows when it is old.
+     * Does not wait for the server, which can take long while the phone is offline.
+     */
     val changes: Flow<Unit>
 
     /** Fails only if none of the shows could be loaded. */
@@ -39,8 +42,8 @@ interface SubscriptionRepository {
     /** Fails with [DataError.NotFound] if the show is no longer subscribed to. */
     suspend fun saveTmdbId(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Unit>
 
-    /** @return the new subscription state. */
-    suspend fun toggleSubscription(tvMazeId: TvMazeId, tmdbId: TmdbId): PekResult<Boolean>
+    /** Adds the show or removes it, together with its notifications. Nothing changes if it is already so. */
+    suspend fun setSubscribed(tvMazeId: TvMazeId, tmdbId: TmdbId, subscribed: Boolean): PekResult<Unit>
 
     /**
      * Subscribes to or unsubscribes from every topic at once, backing the

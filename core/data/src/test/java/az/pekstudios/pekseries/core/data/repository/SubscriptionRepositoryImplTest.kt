@@ -30,7 +30,6 @@ import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -59,7 +58,7 @@ class SubscriptionRepositoryImplTest {
         val document = givenDocument("10", exists = false)
         every { document.set(capture(saved)) } returns Tasks.forResult(null)
 
-        assertThat(repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))).isEqualTo(PekResult.Success(true))
+        assertThat(add("10")).isEqualTo(PekResult.Success(Unit))
 
         val fields = saved.captured as Map<*, *>
         assertThat(fields["showId"]).isEqualTo("10")
@@ -73,7 +72,7 @@ class SubscriptionRepositoryImplTest {
         every { document.set(any()) } returns Tasks.forResult(null)
         givenSaved("20" to "2000")
 
-        assertThat(repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))).isEqualTo(PekResult.Success(true))
+        assertThat(add("10")).isEqualTo(PekResult.Success(Unit))
         assertThat(repository.setTopicsEnabled(enabled = true)).isEqualTo(PekResult.Success(Unit))
 
         verifyOrder {
@@ -88,25 +87,60 @@ class SubscriptionRepositoryImplTest {
 
         val added = givenDocument("10", exists = false)
         every { added.set(any()) } returns Tasks.forResult(null)
-        repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))
+        add("10")
         assertThat(changes()).isEqualTo(1)
 
         val removed = givenDocument("10", exists = true)
         every { removed.delete() } returns Tasks.forResult(null)
-        repository.toggleSubscription(TvMazeId("10"), TmdbId("1000"))
+        remove("10")
         assertThat(changes()).isEqualTo(2)
     }
 
-    /** Firestore saves the change anyway, so the lists are old although nobody waits for the answer. */
+    /** Offline the server does not answer, but Firestore already has the change, so the lists are old. */
     @Test
-    fun `a change is announced if the user leaves before the server answers`() = runTest(UnconfinedTestDispatcher()) {
+    fun `a change is announced before the server answers`() = runTest(UnconfinedTestDispatcher()) {
         val changes = countChanges()
         val document = givenDocument("10", exists = false)
         every { document.set(any()) } returns TaskCompletionSource<Void>().task
 
-        launch { repository.toggleSubscription(TvMazeId("10"), TmdbId("1000")) }.cancelAndJoin()
+        backgroundScope.launch { add("10") }
 
         assertThat(changes()).isEqualTo(1)
+    }
+
+    /** The lists have shown it in the meantime. */
+    @Test
+    fun `a change that the server refuses is announced again`() = runTest(UnconfinedTestDispatcher()) {
+        val changes = countChanges()
+        val document = givenDocument("10", exists = false)
+        every { document.set(any()) } returns Tasks.forException(IOException("refused"))
+
+        assertThat(add("10")).isEqualTo(PekResult.Failure(DataError.Network))
+
+        assertThat(changes()).isEqualTo(2)
+    }
+
+    /** Added on another phone, and this one does not know it yet. */
+    @Test
+    fun `adding a show that is already added keeps it`() = runTest {
+        val document = givenDocument("10", exists = true)
+        every { document.delete() } returns Tasks.forResult(null)
+
+        assertThat(add("10")).isEqualTo(PekResult.Success(Unit))
+
+        verify(exactly = 0) { document.delete() }
+        verify(exactly = 1) { messaging.subscribeToTopic("show_10") }
+    }
+
+    @Test
+    fun `removing a show that is already removed does not bring it back`() = runTest {
+        val document = givenDocument("10", exists = false)
+        every { document.set(any()) } returns Tasks.forResult(null)
+
+        assertThat(remove("10")).isEqualTo(PekResult.Success(Unit))
+
+        verify(exactly = 0) { document.set(any()) }
+        verify(exactly = 1) { messaging.unsubscribeFromTopic("show_10") }
     }
 
     @Test
@@ -292,6 +326,10 @@ class SubscriptionRepositoryImplTest {
 
         assertThat(repository.deleteAll()).isEqualTo(PekResult.Failure(DataError.Network))
     }
+
+    private suspend fun add(id: String) = repository.setSubscribed(TvMazeId(id), TmdbId("1000"), subscribed = true)
+
+    private suspend fun remove(id: String) = repository.setSubscribed(TvMazeId(id), TmdbId("1000"), subscribed = false)
 
     private fun givenBatch(): WriteBatch {
         val batch = mockk<WriteBatch> {

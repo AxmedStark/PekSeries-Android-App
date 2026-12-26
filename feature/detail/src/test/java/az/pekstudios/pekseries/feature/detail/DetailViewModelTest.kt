@@ -1,5 +1,6 @@
 package az.pekstudios.pekseries.feature.detail
 
+import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekseries.core.domain.DataError
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.model.TmdbId
@@ -7,10 +8,14 @@ import az.pekstudios.pekseries.core.model.TvMazeId
 import az.pekstudios.pekseries.core.testing.repository.FakeNetworkMonitor
 import az.pekstudios.pekseries.core.testing.repository.FakeShowRepository
 import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
+import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository.SetSubscribedCall
 import az.pekstudios.pekseries.core.testing.repository.TestData
 import az.pekstudios.pekseries.core.testing.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +30,7 @@ class DetailViewModelTest {
 
     private val network = FakeNetworkMonitor()
 
-    private fun viewModel() = DetailViewModel(shows, subscriptions, network)
+    private fun viewModel() = DetailViewModel(shows, subscriptions, network, CoroutineScope(SupervisorJob()))
 
     @Test
     fun `a TMDB id loads details and episodes`() = runTest {
@@ -251,16 +256,15 @@ class DetailViewModelTest {
     fun `a tap during the update waits for the answer of the server`() = runTest {
         givenSaved()
         subscriptions.isSubscribedResult = PekResult.Success(true)
-        subscriptions.toggleResult = PekResult.Success(false)
         val answer = holdServer()
         val vm = viewModel()
         vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
-        assertThat(subscriptions.toggleCount).isEqualTo(0)
+        assertThat(subscriptions.setSubscribedCalls).isEmpty()
 
         answer.complete(Unit)
-        assertThat(subscriptions.toggleCount).isEqualTo(1)
+        assertThat(subscriptions.setSubscribedCalls).hasSize(1)
         assertThat(vm.uiState.value.isSubscribed).isFalse()
     }
 
@@ -277,14 +281,14 @@ class DetailViewModelTest {
         vm.toggleSubscription()
         answer.complete(Unit)
 
-        assertThat(subscriptions.toggleCount).isEqualTo(0)
+        assertThat(subscriptions.setSubscribedCalls).isEmpty()
         assertThat(vm.uiState.value.isSubscribed).isTrue()
     }
 
     @Test
     fun `a second tap does not undo the first one while it is running`() = runTest {
         val answer = CompletableDeferred<Unit>()
-        subscriptions.beforeToggle = { answer.await() }
+        subscriptions.beforeSetSubscribed = { answer.await() }
         val vm = viewModel()
         vm.loadEpisodes(TmdbId("123"))
 
@@ -292,28 +296,27 @@ class DetailViewModelTest {
         vm.toggleSubscription()
         answer.complete(Unit)
 
-        assertThat(subscriptions.toggleCount).isEqualTo(1)
+        assertThat(subscriptions.setSubscribedCalls).hasSize(1)
     }
 
     @Test
     fun `toggling subscription reflects the new state`() = runTest {
         shows.detailsResult = PekResult.Success(TestData.details())
         subscriptions.isSubscribedResult = PekResult.Success(false)
-        subscriptions.toggleResult = PekResult.Success(true)
         val vm = viewModel()
         vm.loadEpisodes(TmdbId("123"))
 
         vm.toggleSubscription()
 
         assertThat(vm.uiState.value.isSubscribed).isTrue()
-        assertThat(subscriptions.lastToggle).isEqualTo(TvMazeId("1") to TmdbId("123"))
+        assertThat(subscriptions.setSubscribedCalls).containsExactly(ADD)
     }
 
     @Test
     fun `a failed toggle reports the error and leaves the state alone`() = runTest {
         shows.detailsResult = PekResult.Success(TestData.details())
         subscriptions.isSubscribedResult = PekResult.Success(false)
-        subscriptions.toggleResult = PekResult.Failure(DataError.Unauthenticated)
+        subscriptions.setSubscribedResult = PekResult.Failure(DataError.Unauthenticated)
         val vm = viewModel()
         vm.loadEpisodes(TmdbId("123"))
 
@@ -326,16 +329,48 @@ class DetailViewModelTest {
     @Test
     fun `the error of a failed toggle goes away when the next one works`() = runTest {
         shows.detailsResult = PekResult.Success(TestData.details())
-        subscriptions.toggleResult = PekResult.Failure(DataError.Server)
+        subscriptions.setSubscribedResult = PekResult.Failure(DataError.Server)
         val vm = viewModel()
         vm.loadEpisodes(TmdbId("123"))
         vm.toggleSubscription()
 
-        subscriptions.toggleResult = PekResult.Success(true)
+        subscriptions.setSubscribedResult = PekResult.Success(Unit)
         vm.toggleSubscription()
 
         assertThat(vm.uiState.value.isSubscribed).isTrue()
         assertThat(vm.uiState.value.error).isNull()
+    }
+
+    /** Otherwise the show is not saved, or it is saved without its notifications. */
+    @Test
+    fun `a show is added even if the user leaves right after the tap`() = runTest {
+        val change = holdChange()
+        val vm = viewModel()
+        vm.loadEpisodes(TmdbId("123"))
+        vm.toggleSubscription()
+
+        leave(vm)
+        change.answer.complete(Unit)
+
+        assertThat(change.isDone).isTrue()
+    }
+
+    /** Leaving ends the update, so the tap must not wait for it any longer. */
+    @Test
+    fun `a tap during the update counts even if the user leaves before it is done`() = runTest {
+        givenSaved()
+        subscriptions.savedIsSubscribedResult = PekResult.Success(false)
+        holdServer()
+        val change = holdChange()
+        val vm = viewModel()
+        vm.loadEpisodes(TmdbId("123"))
+        vm.toggleSubscription()
+
+        leave(vm)
+        change.answer.complete(Unit)
+
+        assertThat(subscriptions.setSubscribedCalls).containsExactly(ADD)
+        assertThat(change.isDone).isTrue()
     }
 
     @Test
@@ -347,6 +382,9 @@ class DetailViewModelTest {
         assertThat(vm.uiState.value.isSubscribed).isFalse()
     }
 
+    /** What Android does with the ViewModel of a screen that is closed. */
+    private fun leave(vm: DetailViewModel) = vm.viewModelScope.cancel()
+
     private fun givenSaved() {
         shows.savedDetailsResult = PekResult.Success(TestData.details(title = "Saved"))
         shows.savedTvMazeIdResult = PekResult.Success(TvMazeId("1"))
@@ -356,4 +394,21 @@ class DetailViewModelTest {
 
     /** The server answers once the returned value is completed. */
     private fun holdServer() = CompletableDeferred<Unit>().also { answer -> shows.beforeDetails = { answer.await() } }
+
+    /** Adding or removing a show is done once the answer is completed. */
+    private fun holdChange() = HeldChange().also { change ->
+        subscriptions.beforeSetSubscribed = {
+            change.answer.await()
+            change.isDone = true
+        }
+    }
+
+    private class HeldChange {
+        val answer = CompletableDeferred<Unit>()
+        var isDone = false
+    }
+
+    private companion object {
+        val ADD = SetSubscribedCall(TvMazeId("1"), TmdbId("123"), subscribed = true)
+    }
 }
