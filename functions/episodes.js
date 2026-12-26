@@ -9,6 +9,12 @@ const SEND_LIMIT_MS = 60_000;
 // without the missing ones.
 const WAIT_FOR_ALL_MS = 5 * 60 * 1000;
 
+// Only the last repeat of an hour starts later than this, see the options in index.js.
+const LAST_REPEAT_MS = 40 * 60 * 1000;
+
+// Google sends an email for a log entry with this label, see setup-push-alert.sh.
+const ALERT = "notifications-lost";
+
 // TVMaze lists TV per country and per local date, and assumes the US and today
 // when they are left out. The offsets are the country's earliest and latest
 // UTC offset in hours, used to work out which local dates an hour can fall on.
@@ -67,6 +73,11 @@ async function fetchSchedule(url, { fetch, wait }) {
     }
 }
 
+// Google reads the severity and the label only from a line of JSON.
+function reportLost(reason) {
+    console.error(JSON.stringify({ severity: "ERROR", alert: ALERT, message: `Notifications lost: ${reason}` }));
+}
+
 /**
  * Every episode of the window, once each. Throws if a schedule is missing, so
  * that Google repeats the run. Nothing has been sent at that point, so a repeat
@@ -77,9 +88,12 @@ async function loadEpisodes(window, deps) {
     const results = await Promise.allSettled(urls.map((url) => fetchSchedule(url, deps)));
     const failed = results.filter((result) => result.status === "rejected");
     failed.forEach(({ reason }) => console.error("TVMaze schedule failed:", reason.message));
-    const waitForAll = Date.now() - window.end < WAIT_FOR_ALL_MS;
-    if (failed.length === urls.length || (failed.length > 0 && waitForAll)) {
-        throw new Error(`${failed.length} of ${urls.length} TVMaze schedules failed`);
+    if (failed.length > 0) {
+        const problem = `${failed.length} of ${urls.length} TVMaze schedules failed`;
+        const sinceHour = Date.now() - window.end;
+        const repeat = failed.length === urls.length || sinceHour < WAIT_FOR_ALL_MS;
+        if (!repeat || sinceHour > LAST_REPEAT_MS) reportLost(problem);
+        if (repeat) throw new Error(problem);
     }
 
     const byId = new Map();
@@ -152,7 +166,10 @@ async function notifyNewEpisodes({ scheduleTime, send, fetch = globalThis.fetch,
 
     const sent = await sendAll(messages, { send, wait });
     console.log(`Check complete. Notifications sent: ${sent} of ${messages.length}`);
+    if (sent < messages.length) {
+        reportLost(`${messages.length - sent} of ${messages.length} could not be sent`);
+    }
     return sent;
 }
 
-module.exports = { notifyNewEpisodes };
+module.exports = { notifyNewEpisodes, ALERT, LAST_REPEAT_MS };

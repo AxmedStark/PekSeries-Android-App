@@ -246,6 +246,12 @@ repeats it up to five times within the hour. From five minutes after the hour a
 repeat goes ahead without the missing schedules, unless all of them are missing.
 An outage of about 45 minutes or more still loses that hour.
 
+Google sends an email when a run loses notifications, and when no run has
+finished for almost two hours. A failure that a repeat fixes sends none. Set it
+up once: in Google Cloud Shell, as project owner, run
+`bash .github/scripts/setup-push-alert.sh <project-id>` from a clone of this repo.
+It ends with a test email.
+
 ```bash
 cd functions && npm install
 npm test
