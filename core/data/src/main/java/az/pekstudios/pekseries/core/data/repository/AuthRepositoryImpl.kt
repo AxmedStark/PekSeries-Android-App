@@ -1,9 +1,11 @@
 package az.pekstudios.pekseries.core.data.repository
 
+import az.pekstudios.pekseries.core.data.NotSignedInException
 import az.pekstudios.pekseries.core.data.runCatchingData
 import az.pekstudios.pekseries.core.domain.PekResult
 import az.pekstudios.pekseries.core.domain.repository.AuthRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -31,4 +33,14 @@ class AuthRepositoryImpl @Inject constructor(private val auth: FirebaseAuth) : A
     override suspend fun signOut() {
         auth.signOut()
     }
+
+    override suspend fun confirmAccount(idToken: String): PekResult<Unit> = runCatchingData("confirmAccount") {
+        currentUserOrThrow().reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
+    }
+
+    override suspend fun deleteAccount(): PekResult<Unit> = runCatchingData("deleteAccount") {
+        currentUserOrThrow().delete().await()
+    }
+
+    private fun currentUserOrThrow(): FirebaseUser = auth.currentUser ?: throw NotSignedInException()
 }

@@ -46,6 +46,17 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var lastToggle: Pair<TvMazeId, TmdbId>? = null
     var toggleCount = 0
 
+    /** Runs before the topics are left. */
+    var beforeLeaveTopics: suspend () -> Unit = {}
+
+    var leaveTopicsCallCount = 0
+
+    /** Runs before the subscriptions are deleted; suspend in it to simulate a slow response. */
+    var beforeDeleteAll: suspend () -> Unit = {}
+
+    var deleteAllResult: PekResult<Unit> = PekResult.Success(Unit)
+    var deleteAllCallCount = 0
+
     var syncTopicsCallCount = 0
     val topicsEnabledCalls = mutableListOf<Boolean>()
 
@@ -95,5 +106,17 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     override suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit> {
         topicsEnabledCalls += enabled
         return topicsResult
+    }
+
+    override suspend fun leaveTopics(): PekResult<Unit> {
+        beforeLeaveTopics()
+        leaveTopicsCallCount++
+        return topicsResult
+    }
+
+    override suspend fun deleteAll(): PekResult<Unit> {
+        beforeDeleteAll()
+        deleteAllCallCount++
+        return deleteAllResult
     }
 }

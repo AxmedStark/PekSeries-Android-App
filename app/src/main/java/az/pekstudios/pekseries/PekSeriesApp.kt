@@ -20,6 +20,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import az.pekstudios.pekseries.core.model.ShowId
+import az.pekstudios.pekseries.feature.auth.DeleteAccountDialog
+import az.pekstudios.pekseries.feature.auth.DeleteAccountViewModel
 import az.pekstudios.pekseries.feature.auth.LoginScreen
 import az.pekstudios.pekseries.feature.auth.LoginViewModel
 import az.pekstudios.pekseries.feature.home.HomeScreen
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun PekSeriesApp(pendingShowId: StateFlow<ShowId?>, onShowIdHandled: () -> Unit) {
     val loginViewModel: LoginViewModel = hiltViewModel()
+    val deleteAccountViewModel: DeleteAccountViewModel = hiltViewModel()
     val isLoggedIn by loginViewModel.isUserLoggedIn.collectAsStateWithLifecycle()
     val showId by pendingShowId.collectAsStateWithLifecycle()
 
@@ -47,11 +50,17 @@ fun PekSeriesApp(pendingShowId: StateFlow<ShowId?>, onShowIdHandled: () -> Unit)
         }
 
         NavHost(navController = navController, startDestination = MainRoute) {
-            pekSeriesScreens(navController, onLogout = loginViewModel::logout)
+            pekSeriesScreens(
+                navController,
+                onLogout = loginViewModel::logout,
+                onDeleteAccount = deleteAccountViewModel::open,
+            )
         }
     } else {
         LoginScreen(loginViewModel = loginViewModel)
     }
+
+    DeleteAccountDialog(deleteAccountViewModel)
 }
 
 /** Index of the Profile entry in the bottom navigation bar. */
@@ -60,6 +69,7 @@ private const val PROFILE_TAB_INDEX = 3
 @Composable
 fun PekSeriesMainContent(
     onLogout: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onNavigateToDetail: (ShowId) -> Unit,
     onNavigateToNotifications: () -> Unit,
 ) {
@@ -120,7 +130,7 @@ fun PekSeriesMainContent(
                     onNavigateToDetail = onNavigateToDetail,
                 )
 
-                3 -> ProfileScreen(onLogout = onLogout)
+                3 -> ProfileScreen(onLogout = onLogout, onDeleteAccount = onDeleteAccount)
             }
         }
     }

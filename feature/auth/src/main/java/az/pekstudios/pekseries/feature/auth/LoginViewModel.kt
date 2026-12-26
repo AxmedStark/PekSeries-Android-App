@@ -64,10 +64,14 @@ class LoginViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
+            // First, because nobody may read the subscriptions of the account after that.
+            subscriptionRepository.leaveTopics()
+                .onFailure { Timber.w("Notifications go on after signing out: %s", it) }
+
             authRepository.signOut()
 
-            // Local name/photo overrides must not carry over to the next account.
-            userProfileRepository.clearLocalProfile()
+            // Nothing of this account may carry over to the next one.
+            userProfileRepository.clearLocalData()
 
             _uiState.value = LoginUiState()
 

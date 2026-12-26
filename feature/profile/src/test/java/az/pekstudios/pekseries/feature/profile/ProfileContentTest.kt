@@ -36,6 +36,7 @@ class ProfileContentTest {
     val compose = createComposeRule()
 
     private val pushChanges = mutableListOf<Boolean>()
+    private val taps = mutableListOf<String>()
 
     @Test
     fun `a long name leaves place for the edit button`() {
@@ -58,6 +59,16 @@ class ProfileContentTest {
         show(UserProfile(pushEnabled = true))
 
         compose.onNode(isToggleable()).assertTextContains("Push Notifications").assertIsOn()
+    }
+
+    @Test
+    fun `the account can be left or deleted`() {
+        show(UserProfile())
+
+        compose.onNodeWithText("Log Out").performClick()
+        compose.onNodeWithText("Delete account").performClick()
+
+        assertThat(taps).containsExactly("log out", "delete account").inOrder()
     }
 
     /**
@@ -84,7 +95,8 @@ class ProfileContentTest {
             onResetPhoto = {},
             onEditName = {},
             onPushChange = { pushChanges += it },
-            onLogout = {},
+            onLogout = { taps += "log out" },
+            onDeleteAccount = { taps += "delete account" },
         )
     }
 

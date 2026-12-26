@@ -116,20 +116,26 @@ class LoginViewModelTest {
         assertThat(profile.clearCallCount).isEqualTo(1)
     }
 
-    private class FakeGoogleAccountPicker : GoogleAccountPicker {
-        var result: PekResult<String?> = PekResult.Success(null)
-        var closed: CompletableDeferred<Unit>? = null
-        var pickCount = 0
-        var forgetCount = 0
+    /** After signing out nobody may read the subscriptions, so it would be too late. */
+    @Test
+    fun `signing out ends the notifications of the account first`() = runTest {
+        auth.setSignedIn(true)
+        var wasSignedIn = false
+        subscriptions.beforeLeaveTopics = { wasSignedIn = auth.isSignedInNow() }
 
-        override suspend fun pickIdToken(activityContext: Context): PekResult<String?> {
-            pickCount++
-            closed?.await()
-            return result
-        }
+        viewModel().logout()
 
-        override suspend fun forgetAccount() {
-            forgetCount++
-        }
+        assertThat(subscriptions.leaveTopicsCallCount).isEqualTo(1)
+        assertThat(wasSignedIn).isTrue()
+    }
+
+    @Test
+    fun `signing out works even if the notifications could not be ended`() = runTest {
+        auth.setSignedIn(true)
+        subscriptions.topicsResult = PekResult.Failure(DataError.Network)
+
+        viewModel().logout()
+
+        assertThat(auth.isSignedInNow()).isFalse()
     }
 }

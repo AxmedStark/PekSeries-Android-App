@@ -50,4 +50,13 @@ interface SubscriptionRepository {
      * profile screen's push toggle.
      */
     suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit>
+
+    /**
+     * Ends the notifications of this account on this phone, for when it signs out.
+     * Works offline: FCM keeps the requests and sends them when the phone is online.
+     */
+    suspend fun leaveTopics(): PekResult<Unit>
+
+    /** Removes every subscription together with its notifications. Needs internet. */
+    suspend fun deleteAll(): PekResult<Unit>
 }

@@ -16,11 +16,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +42,7 @@ import az.pekstudios.pekseries.core.ui.component.toUserMessage
 import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
 
 @Composable
-fun ProfileScreen(onLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(onLogout: () -> Unit, onDeleteAccount: () -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
@@ -91,6 +93,7 @@ fun ProfileScreen(onLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewMo
         onEditName = viewModel::startEditingProfile,
         onPushChange = viewModel::setPushEnabled,
         onLogout = onLogout,
+        onDeleteAccount = onDeleteAccount,
         snackbarHostState = snackbarHostState,
     )
 }
@@ -105,16 +108,16 @@ internal fun ProfileContent(
     onEditName: () -> Unit,
     onPushChange: (Boolean) -> Unit,
     onLogout: () -> Unit,
+    onDeleteAccount: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            PekOutlinedButton(
-                text = stringResource(R.string.profile_log_out),
-                onClick = onLogout,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                icon = Icons.AutoMirrored.Filled.ExitToApp,
+            AccountButtons(
+                onLogout = onLogout,
+                onDeleteAccount = onDeleteAccount,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp),
             )
         },
     ) { padding ->
@@ -172,6 +175,24 @@ private fun TitleRow(appVersion: String) {
     }
 }
 
+@Composable
+private fun AccountButtons(onLogout: () -> Unit, onDeleteAccount: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        PekOutlinedButton(
+            text = stringResource(R.string.profile_log_out),
+            onClick = onLogout,
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.AutoMirrored.Filled.ExitToApp,
+        )
+        TextButton(
+            onClick = onDeleteAccount,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+            Text(stringResource(R.string.profile_delete_account))
+        }
+    }
+}
+
 @Preview
 @Composable
 internal fun ProfileContentPreview() = PekSeriesTheme {
@@ -184,5 +205,6 @@ internal fun ProfileContentPreview() = PekSeriesTheme {
         onEditName = {},
         onPushChange = {},
         onLogout = {},
+        onDeleteAccount = {},
     )
 }

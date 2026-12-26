@@ -25,10 +25,15 @@ internal class DetailRoute private constructor(private val showKey: String) {
 }
 
 /** The screens that open on top of each other. The tabs are inside the main one. */
-internal fun NavGraphBuilder.pekSeriesScreens(navController: NavController, onLogout: () -> Unit) {
+internal fun NavGraphBuilder.pekSeriesScreens(
+    navController: NavController,
+    onLogout: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
     composable<MainRoute> {
         PekSeriesMainContent(
             onLogout = onLogout,
+            onDeleteAccount = onDeleteAccount,
             onNavigateToDetail = navController::openShow,
             onNavigateToNotifications = { navController.navigate(NotificationsRoute) },
         )

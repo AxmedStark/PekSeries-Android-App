@@ -20,6 +20,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QueryDocumentSnapshot
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import com.google.firebase.messaging.FirebaseMessaging
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
@@ -220,6 +221,111 @@ class SubscriptionRepositoryImplTest {
         ).isEqualTo(PekResult.Failure(DataError.Network))
     }
 
+    /** The phone may be offline, so waiting for FCM would hold up signing out. */
+    @Test
+    fun `leaving the topics asks neither the server nor waits for FCM`() = runTest {
+        givenSaved("10" to "1000", "20" to null)
+        val fromServer = subscriptions.get()
+        every { subscriptions.get(Source.CACHE) } returns fromServer
+        every { subscriptions.get() } throws AssertionError("asked the server")
+        every { messaging.unsubscribeFromTopic(any()) } returns TaskCompletionSource<Void>().task
+
+        assertThat(repository.leaveTopics()).isEqualTo(PekResult.Success(Unit))
+
+        verify(exactly = 1) { messaging.unsubscribeFromTopic("show_10") }
+        verify(exactly = 1) { messaging.unsubscribeFromTopic("show_20") }
+    }
+
+    @Test
+    fun `deleting everything removes the subscriptions and then their notifications`() = runTest {
+        val deleted = mutableListOf<DocumentReference>()
+        val batch = givenBatch()
+        every { batch.delete(capture(deleted)) } returns batch
+        givenOnServer("10", "20")
+
+        assertThat(repository.deleteAll()).isEqualTo(PekResult.Success(Unit))
+
+        assertThat(deleted.map { it.id }).containsExactly("10", "20")
+        verifyOrder {
+            batch.commit()
+            messaging.unsubscribeFromTopic("show_10")
+            messaging.unsubscribeFromTopic("show_20")
+        }
+    }
+
+    @Test
+    fun `deleting everything is announced`() = runTest(UnconfinedTestDispatcher()) {
+        val changes = countChanges()
+        givenBatch()
+        givenOnServer("10")
+
+        repository.deleteAll()
+
+        assertThat(changes()).isEqualTo(1)
+    }
+
+    /** The user stays signed in then, so the notifications have to go on. */
+    @Test
+    fun `subscriptions that could not be deleted keep their notifications`() = runTest {
+        val batch = givenBatch()
+        every { batch.commit() } returns Tasks.forException(IOException("offline"))
+        givenOnServer("10")
+
+        assertThat(repository.deleteAll()).isEqualTo(PekResult.Failure(DataError.Network))
+
+        verify(exactly = 0) { messaging.unsubscribeFromTopic(any()) }
+    }
+
+    /** Offline, Firestore waits for the internet instead of failing. */
+    @Test
+    fun `deleting everything gives up if the server does not answer`() = runTest {
+        val batch = givenBatch()
+        every { batch.commit() } returns TaskCompletionSource<Void>().task
+        givenOnServer("10")
+
+        assertThat(repository.deleteAll()).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
+    /** Firestore still deletes them later, and a second try does not find them any more. */
+    @Test
+    fun `subscriptions that are deleted later lose their notifications now`() = runTest {
+        val batch = givenBatch()
+        every { batch.commit() } returns TaskCompletionSource<Void>().task
+        givenOnServer("10")
+
+        repository.deleteAll()
+
+        verify(exactly = 1) { messaging.unsubscribeFromTopic("show_10") }
+    }
+
+    /** Firestore still has to send the changes of an attempt that gave up, and nobody may after the account is gone. */
+    @Test
+    fun `deleting everything waits for the changes of an earlier attempt`() = runTest {
+        givenBatch()
+        givenOnServer()
+        every { firestore.waitForPendingWrites() } returns TaskCompletionSource<Void>().task
+
+        assertThat(repository.deleteAll()).isEqualTo(PekResult.Failure(DataError.Network))
+    }
+
+    private fun givenBatch(): WriteBatch {
+        val batch = mockk<WriteBatch> {
+            every { delete(any()) } returns this
+            every { commit() } returns Tasks.forResult(null)
+        }
+        every { firestore.batch() } returns batch
+        every { firestore.waitForPendingWrites() } returns Tasks.forResult(null)
+        return batch
+    }
+
+    /** The list on the phone can miss a show that was added on another one. */
+    private fun givenOnServer(vararg ids: String) {
+        givenSaved(*ids.map { it to null }.toTypedArray())
+        val answer = subscriptions.get()
+        every { subscriptions.get(Source.SERVER) } returns answer
+        every { subscriptions.get() } throws AssertionError("may answer from the phone")
+    }
+
     private fun TestScope.countChanges(): () -> Int {
         var count = 0
         backgroundScope.launch { repository.changes.collect { count++ } }
@@ -239,6 +345,7 @@ class SubscriptionRepositoryImplTest {
         val documents = ids.map { (tvMazeId, tmdbId) ->
             mockk<QueryDocumentSnapshot> {
                 every { id } returns tvMazeId
+                every { reference } returns mockk { every { id } returns tvMazeId }
                 every { getString("tmdbId") } returns tmdbId
             }
         }

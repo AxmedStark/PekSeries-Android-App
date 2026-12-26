@@ -20,7 +20,7 @@ class PekSeriesScreensTest {
     private val navController = NavHostController(ApplicationProvider.getApplicationContext()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())
         graph = createGraph(startDestination = MainRoute) {
-            pekSeriesScreens(this@apply, onLogout = {})
+            pekSeriesScreens(this@apply, onLogout = {}, onDeleteAccount = {})
         }
     }
     private val firstScreen = navController.currentBackStackEntry
