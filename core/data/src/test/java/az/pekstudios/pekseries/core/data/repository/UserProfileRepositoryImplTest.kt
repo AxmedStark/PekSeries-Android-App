@@ -4,7 +4,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.datastore.UserPreferences
 import az.pekstudios.pekseries.core.datastore.UserPreferencesDataSource
-import az.pekstudios.pekseries.core.testing.repository.FakeSubscriptionRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -34,7 +33,6 @@ class UserProfileRepositoryImplTest {
     ) {
         val preferences = preferences()
         preferences.setDisplayNameOverride("Jane")
-        preferences.setPushEnabled(false)
         val repository = repository(preferences)
 
         repository.clearLocalData()
@@ -57,5 +55,5 @@ class UserProfileRepositoryImplTest {
     )
 
     private fun repository(preferences: UserPreferencesDataSource) =
-        UserProfileRepositoryImpl(mockk(), preferences, FakeSubscriptionRepository(), notifications)
+        UserProfileRepositoryImpl(mockk(), preferences, notifications)
 }

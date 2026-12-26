@@ -71,7 +71,7 @@ graph TD
 | `:core:database` | Room database, entities, DAOs. |
 | `:core:datastore` | Typed user preferences over DataStore. |
 | `:core:ui` | The one theme (always dark: colors, text styles, window, system bars) plus shared Composables: `ShowCard`, `Poster`, `UserPhoto`, `PekButton`, `PekOutlinedButton`, `PekLoadingView`, `PekErrorView`, `PekEmptyView`. Each has a preview, and picture tests notice when one looks different. |
-| `:core:work` | FCM service and the deep-link contract. |
+| `:core:work` | FCM service, the background sync of its topics and the deep-link contract. |
 | `:core:testing` | Fakes, test data and `MainDispatcherRule`, shared by every test. |
 | `:benchmark` | Measures the installed app from the outside and records its baseline profile. Ships nothing. |
 | `:feature:*` | One screen each: Composable + ViewModel. Depends on `:core:domain`, never on `:core:data`. |
@@ -215,8 +215,20 @@ stays on the phone after logging out and is back after signing in again. A messa
 that arrives while nobody is signed in is neither kept nor shown.
 
 Subscriptions are mirrored to FCM topics named `show_{tvMazeId}`. Topics are
-per-install, not per-account, so they are re-synced after every login, left
-before signing out, and the profile toggle subscribes/unsubscribes them all.
+per-install, not per-account, so they are left before signing out and synced
+again after every sign-in, on every start of the app and for every new FCM token.
+
+**The sync is background work, not a coroutine.** A phone without its topics gets
+nothing, and nothing on the screen says so. `TopicSyncScheduler` gives the request
+to WorkManager, so it outlives the process and is repeated until the server and
+FCM have confirmed every show. The list comes from the server and never from the
+phone, because a new phone knows no shows and would call that a success. A second
+request runs once a day, for shows that were added on another phone.
+
+**There is no switch for notifications in the app**, because they are what the app
+is for. Android has its own, and drops the notifications without a word. So Home
+and Notifications show a card (`rememberNotificationBlock`) when Android blocks
+them or restricts the app's battery use, and a tap opens the right settings.
 
 Adding or removing a show is two steps, Firestore and then the topic, so it runs
 in the `@ApplicationScope` and not in the ViewModel's: leaving the screen must not
@@ -235,7 +247,7 @@ screens are gone as soon as the account is. The order matters:
 2. The subscriptions and their topics. Only their owner may delete them, so this
    cannot wait until the account is gone.
 3. The account.
-4. What the phone keeps: name, photo, settings and the notification history. Logging
+4. What the phone keeps: name, photo and the notification history. Logging
    out clears the same, except for the history.
 
 A failure stops at its step with the user still signed in, and trying again

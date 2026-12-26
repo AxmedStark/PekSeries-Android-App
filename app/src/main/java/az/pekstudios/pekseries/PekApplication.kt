@@ -1,21 +1,32 @@
 package az.pekstudios.pekseries
 
 import android.app.Application
+import androidx.work.Configuration
 import az.pekstudios.pekseries.core.domain.repository.SubscriptionBackfill
-import az.pekstudios.pekseries.core.domain.repository.TopicSynchronizer
+import az.pekstudios.pekseries.core.work.PekWorkerFactory
+import az.pekstudios.pekseries.core.work.TopicSyncScheduler
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import javax.inject.Inject
 
 @HiltAndroidApp
-class PekApplication : Application() {
+class PekApplication :
+    Application(),
+    Configuration.Provider {
 
     @Inject
-    lateinit var topicSynchronizer: TopicSynchronizer
+    lateinit var topicSync: TopicSyncScheduler
+
+    @Inject
+    lateinit var workerFactory: PekWorkerFactory
 
     @Inject
     lateinit var subscriptionBackfill: SubscriptionBackfill
+
+    /** WorkManager asks for it when it is first used. */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
         super.onCreate()
@@ -27,10 +38,7 @@ class PekApplication : Application() {
             Timber.plant(CrashReportingTree(addNote = crashlytics::log, report = crashlytics::recordException))
         }
 
-        // FCM topic subscriptions are bound to the registration token, so a
-        // reinstall or token rotation orphans them all. Reconciling on every
-        // start (not only at sign-in) is what makes push delivery self-healing.
-        topicSynchronizer.start()
+        topicSync.start()
         subscriptionBackfill.start()
     }
 }

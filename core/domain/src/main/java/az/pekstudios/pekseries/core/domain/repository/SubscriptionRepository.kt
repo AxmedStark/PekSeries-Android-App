@@ -45,11 +45,8 @@ interface SubscriptionRepository {
     /** Adds the show or removes it, together with its notifications. Nothing changes if it is already so. */
     suspend fun setSubscribed(tvMazeId: TvMazeId, tmdbId: TmdbId, subscribed: Boolean): PekResult<Unit>
 
-    /**
-     * Subscribes to or unsubscribes from every topic at once, backing the
-     * profile screen's push toggle.
-     */
-    suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit>
+    /** Turns on the notifications of every show on the list, for a phone that may have lost some or all of them. */
+    suspend fun syncTopics(): PekResult<Unit>
 
     /** Removes every subscription together with its notifications. Needs internet. */
     suspend fun deleteAll(): PekResult<Unit>

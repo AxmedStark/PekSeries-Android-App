@@ -8,8 +8,4 @@ package az.pekstudios.pekseries.core.datastore
  * which is what keeps a Google display name working while still letting the
  * user replace it.
  */
-data class UserPreferences(
-    val displayNameOverride: String? = null,
-    val photoUriOverride: String? = null,
-    val pushEnabled: Boolean = true,
-)
+data class UserPreferences(val displayNameOverride: String? = null, val photoUriOverride: String? = null)

@@ -67,7 +67,6 @@ data class UserProfile(
     val displayName: String = "",
     val email: String = "",
     val photoUrl: String? = null,
-    val pushEnabled: Boolean = true,
     val isSignedIn: Boolean = false,
     val hasCustomDisplayName: Boolean = false,
     val hasCustomPhoto: Boolean = false,

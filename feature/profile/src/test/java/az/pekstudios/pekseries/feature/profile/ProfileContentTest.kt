@@ -5,11 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,7 +32,6 @@ class ProfileContentTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val pushChanges = mutableListOf<Boolean>()
     private val taps = mutableListOf<String>()
 
     @Test
@@ -43,22 +39,6 @@ class ProfileContentTest {
         show(UserProfile(displayName = "Wilhelmina Montgomery-Worthington"))
 
         compose.onNodeWithContentDescription("Edit name").assertWidthIsAtLeast(40.dp)
-    }
-
-    @Test
-    fun `a tap anywhere on the setting changes it`() {
-        show(UserProfile(pushEnabled = true))
-
-        compose.onNodeWithText("Push Notifications").performClick()
-
-        assertThat(pushChanges).containsExactly(false)
-    }
-
-    @Test
-    fun `screen readers read the setting and its state together`() {
-        show(UserProfile(pushEnabled = true))
-
-        compose.onNode(isToggleable()).assertTextContains("Push Notifications").assertIsOn()
     }
 
     @Test
@@ -94,7 +74,6 @@ class ProfileContentTest {
             onChangePhoto = {},
             onResetPhoto = {},
             onEditName = {},
-            onPushChange = { pushChanges += it },
             onLogout = { taps += "log out" },
             onDeleteAccount = { taps += "delete account" },
         )

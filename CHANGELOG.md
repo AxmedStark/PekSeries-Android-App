@@ -5,6 +5,17 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.58] - 2026-12-26
+### Removed
+- **Push Switch on Profile:** Notifications are what the app is for, so they are always on from the first sign-in. Someone who had turned them off gets them again; Android's own settings can still turn them off.
+
+### Added
+- **Warning about Blocked Notifications:** Home and Notifications show a card when Android blocks the notifications or restricts the app's battery use. A tap opens the right settings. Before, they just stopped arriving.
+- **Daily Check:** Shows that were added on another phone also get their notifications on this one, even if the app stays closed here.
+
+### Fixed
+- **Notifications That Never Started:** Turning on the notifications of all shows after a sign-in, a new install or a new push token is repeated until it works. Before, it was tried once per app start, and without internet a new phone took its empty list for the real one.
+
 ## [1.11.57] - 2026-12-26
 ### Fixed
 - **Adding a Show and Leaving Its Page:** Tapping Add or Remove and leaving the page right away no longer stops halfway. The show was sometimes not saved, or was saved without notifications until the next app start.
