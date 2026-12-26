@@ -5,6 +5,10 @@ All notable changes to the PekSeries project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.63] - 2026-12-26
+### Fixed
+- **Test of the Push Job Alert:** The setup script sent its only test two minutes after creating the alert, which was too early, so no email came. It now repeats the test for 15 minutes. Only one email is sent.
+
 ## [1.11.62] - 2026-12-26
 ### Changed
 - **Newer Compose:** Compose 2026.12.00 with Material 3 1.5.0, built with Android SDK 37.1, which this Compose needs. The app still runs on Android 8 and up.
