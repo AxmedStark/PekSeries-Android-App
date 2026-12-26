@@ -1,7 +1,7 @@
 [versions]
 # Build tooling
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.16"
 hilt = "2.61"
 gms = "4.6.0"
@@ -33,7 +33,7 @@ retrofit = "3.0.0"
 
 # Kotlin ecosystem
 kotlinxCoroutines = "1.11.0"
-kotlinxSerialization = "1.8.1"
+kotlinxSerialization = "1.13.0"
 
 # Tooling / debug
 chucker = "4.4.0"
