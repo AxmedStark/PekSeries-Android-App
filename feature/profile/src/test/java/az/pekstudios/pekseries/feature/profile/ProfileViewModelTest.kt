@@ -139,38 +139,15 @@ class ProfileViewModelTest {
         assertThat(profileRepository.displayNameUpdates.single()).hasLength(MAX_DISPLAY_NAME_LENGTH)
     }
 
-    /**
-     * The toggle used to write a SharedPreferences boolean nothing read. It must
-     * reach the topic layer, because delivery is driven by FCM topics.
-     */
     @Test
-    fun `the push toggle reaches the topic layer`() = runTest {
+    fun `a photo that cannot be saved reports an error until it is dismissed`() = runTest {
+        profileRepository.updatePhotoResult = PekResult.Failure(DataError.Network)
         val vm = viewModel()
 
-        vm.setPushEnabled(false)
-
-        assertThat(profileRepository.pushToggles).containsExactly(false)
-        assertThat(vm.uiState.value.isTogglingPush).isFalse()
-    }
-
-    @Test
-    fun `a failed toggle reports an error`() = runTest {
-        profileRepository.pushResult = PekResult.Failure(DataError.Network)
-        val vm = viewModel()
-
-        vm.setPushEnabled(false)
-
+        vm.savePhotoUri("content://photo/1")
         assertThat(vm.uiState.value.error).isEqualTo(DataError.Network)
-    }
-
-    @Test
-    fun `dismissing clears the error`() = runTest {
-        profileRepository.pushResult = PekResult.Failure(DataError.Network)
-        val vm = viewModel()
-        vm.setPushEnabled(false)
 
         vm.dismissError()
-
         assertThat(vm.uiState.value.error).isNull()
     }
 

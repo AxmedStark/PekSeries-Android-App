@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.model.ShowId
+import az.pekstudios.pekseries.core.ui.component.NotificationBlockCard
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
 import az.pekstudios.pekseries.core.ui.component.PekErrorView
 import az.pekstudios.pekseries.core.ui.component.PekLoadingView
 import az.pekstudios.pekseries.core.ui.component.ShowCard
 import az.pekstudios.pekseries.core.ui.component.UpdateFailedLabel
 import az.pekstudios.pekseries.core.ui.component.UserPhoto
+import az.pekstudios.pekseries.core.ui.component.rememberNotificationBlock
 import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,6 +63,7 @@ fun HomeScreen(
     val filters = selection as? HomeFilters ?: HomeFilters()
     var isFilterSheetOpen by remember { mutableStateOf(false) }
     val shown = uiState as? HomeUiState.Success
+    val notificationBlock = rememberNotificationBlock()
 
     // Ends the "time to full display" that :benchmark and Play Console measure.
     ReportDrawnWhen { uiState !is HomeUiState.Loading }
@@ -88,6 +91,12 @@ fun HomeScreen(
                     onNotificationsClick = onNavigateToNotifications,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
+            }
+            notificationBlock?.let { block ->
+                item {
+                    NotificationBlockCard(block)
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
             item {
                 Categories(selected = selection as? HomeCategory, onSelect = viewModel::loadEpisodes)

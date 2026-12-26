@@ -5,6 +5,10 @@
     <string name="retry">Retry</string>
     <string name="update_failed">Couldn\'t update</string>
     <string name="no_internet">No internet</string>
+    <string name="notifications_off">Notifications are off</string>
+    <string name="notifications_off_about">You won\'t hear about new episodes. Tap to turn them on.</string>
+    <string name="battery_restricted">Battery use is restricted</string>
+    <string name="battery_restricted_about">New episodes may come late or not at all. Tap, open Battery and allow background use.</string>
     <string name="show_premiere">Premiere: %1$s</string>
     <string name="show_rating">Rating: ★ %1$s</string>
     <string name="error_network">No internet connection. Check your network and try again.</string>

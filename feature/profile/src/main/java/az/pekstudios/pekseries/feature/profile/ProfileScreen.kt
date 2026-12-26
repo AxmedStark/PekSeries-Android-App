@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -91,7 +90,6 @@ fun ProfileScreen(onLogout: () -> Unit, onDeleteAccount: () -> Unit, viewModel: 
         },
         onResetPhoto = { viewModel.savePhotoUri(null) },
         onEditName = viewModel::startEditingProfile,
-        onPushChange = viewModel::setPushEnabled,
         onLogout = onLogout,
         onDeleteAccount = onDeleteAccount,
         snackbarHostState = snackbarHostState,
@@ -106,7 +104,6 @@ internal fun ProfileContent(
     onChangePhoto: () -> Unit,
     onResetPhoto: () -> Unit,
     onEditName: () -> Unit,
-    onPushChange: (Boolean) -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -142,18 +139,6 @@ internal fun ProfileContent(
                 StatCard(stats.episodeCount, stringResource(R.string.profile_episodes), modifier = Modifier.weight(1f))
                 StatCard(stats.totalHours, stringResource(R.string.profile_hours), modifier = Modifier.weight(1f))
             }
-            Text(
-                text = stringResource(R.string.profile_preferences),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.align(Alignment.Start).padding(top = 24.dp, bottom = 12.dp),
-            )
-            PreferenceItem(
-                title = stringResource(R.string.profile_push),
-                subtitle = stringResource(R.string.profile_push_about),
-                icon = Icons.Filled.Notifications,
-                checked = profile.pushEnabled,
-                onCheckedChange = onPushChange,
-            )
         }
     }
 }
@@ -203,7 +188,6 @@ internal fun ProfileContentPreview() = PekSeriesTheme {
         onChangePhoto = {},
         onResetPhoto = {},
         onEditName = {},
-        onPushChange = {},
         onLogout = {},
         onDeleteAccount = {},
     )

@@ -51,7 +51,7 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var deleteAllResult: PekResult<Unit> = PekResult.Success(Unit)
     var deleteAllCallCount = 0
 
-    val topicsEnabledCalls = mutableListOf<Boolean>()
+    var syncTopicsCallCount = 0
 
     override suspend fun getSubscribedShows(from: LoadFrom): PekResult<List<Show>> {
         if (from == LoadFrom.Saved) return savedShowsResult
@@ -90,8 +90,8 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         return setSubscribedResult
     }
 
-    override suspend fun setTopicsEnabled(enabled: Boolean): PekResult<Unit> {
-        topicsEnabledCalls += enabled
+    override suspend fun syncTopics(): PekResult<Unit> {
+        syncTopicsCallCount++
         return topicsResult
     }
 

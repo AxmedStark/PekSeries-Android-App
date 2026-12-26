@@ -1,5 +1,7 @@
 package az.pekstudios.pekseries.feature.notifications
 
+import android.app.NotificationManager
+import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekseries.core.database.NotificationDao
 import az.pekstudios.pekseries.core.database.NotificationEntity
 import az.pekstudios.pekseries.core.testing.repository.FakeAuthRepository
@@ -20,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -88,6 +92,18 @@ class NotificationsScreenTest {
 
         val nameless = hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
         compose.onAllNodes(nameless).assertCountEquals(0)
+    }
+
+    /** "No notifications yet" alone would sound as if there were no new episodes. */
+    @Test
+    fun `it says that Android blocks the notifications`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        dao.saved.tryEmit(emptyList())
+
+        show()
+
+        compose.onNodeWithText("Notifications are off").assertIsDisplayed()
     }
 
     private fun show() {

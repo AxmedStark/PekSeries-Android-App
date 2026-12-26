@@ -30,9 +30,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekseries.core.database.NotificationEntity
 import az.pekstudios.pekseries.core.ui.component.IconTile
+import az.pekstudios.pekseries.core.ui.component.NotificationBlock
+import az.pekstudios.pekseries.core.ui.component.NotificationBlockCard
 import az.pekstudios.pekseries.core.ui.component.PekBackButton
 import az.pekstudios.pekseries.core.ui.component.PekCard
 import az.pekstudios.pekseries.core.ui.component.PekEmptyView
+import az.pekstudios.pekseries.core.ui.component.rememberNotificationBlock
 import az.pekstudios.pekseries.core.ui.theme.PekSeriesTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,13 +45,23 @@ import java.util.Locale
 fun NotificationsScreen(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
 
-    NotificationsContent(notifications, onBack = onBack, onClear = viewModel::clearNotifications)
+    NotificationsContent(
+        notifications = notifications,
+        block = rememberNotificationBlock(),
+        onBack = onBack,
+        onClear = viewModel::clearNotifications,
+    )
 }
 
 /** @param notifications `null` until they are read from the phone. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NotificationsContent(notifications: List<NotificationEntity>?, onBack: () -> Unit, onClear: () -> Unit) {
+internal fun NotificationsContent(
+    notifications: List<NotificationEntity>?,
+    block: NotificationBlock?,
+    onBack: () -> Unit,
+    onClear: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -83,6 +96,7 @@ internal fun NotificationsContent(notifications: List<NotificationEntity>?, onBa
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            block?.let { item { NotificationBlockCard(it) } }
             items(notifications.orEmpty()) { NotificationItem(it) }
         }
     }
@@ -126,6 +140,7 @@ internal fun NotificationsContentPreview() = PekSeriesTheme {
                 timestamp = 0,
             ),
         ),
+        block = null,
         onBack = {},
         onClear = {},
     )

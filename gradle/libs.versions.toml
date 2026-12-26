@@ -22,6 +22,7 @@ lifecycleViewmodelCompose = "2.11.1"
 materialIconsExtended = "1.7.8"
 navigationCompose = "2.10.2"
 room = "2.8.5"
+work = "2.12.0"
 
 # Google / Firebase
 firebaseBom = "35.3.0"
@@ -66,6 +67,10 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleViewmodelCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+
+# --- WorkManager ---
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 
 # --- Credential Manager: "Sign in with Google" ---
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
